@@ -1,0 +1,71 @@
+from app.core.database import get_db
+from app.models.course import Course
+from app.repositories.base import CRUDBase 
+from app.service.course_service import CourseService
+from app.Schema.course import CourseCreate , CourseResponse , CourseUpdate 
+from fastapi import APIRouter , Depends , File ,UploadFile
+from sqlalchemy.orm import Session
+
+router = APIRouter(
+    prefix= "/course" , 
+    tags=["course"]
+)
+def get_course_service():
+    repo = CRUDBase(Course)
+    return CourseService(repo)
+
+@router.post("/", response_model=CourseResponse)
+def create_course(
+    course_data: CourseCreate = Depends(CourseCreate.as_form),
+    banner_file : UploadFile = File(...),
+     
+    trailer_file : UploadFile = File(...) ,
+    db: Session = Depends(get_db),
+    service: CourseService = Depends(get_course_service)
+):
+    return service.create_course(db,course_data,banner_file , trailer_file)
+
+
+@router.put("/id" , response_model= CourseResponse)
+def update_course(
+    id : int ,
+    course_data :   CourseUpdate = Depends(CourseUpdate.as_form),
+    banner_file : UploadFile = File(None), 
+    trailer_file : UploadFile = File(None) ,
+    service: CourseService = Depends(get_course_service) ,
+    db :Session = Depends(get_db)
+
+):
+    return service.update_course(db,id , course_data , banner_file , trailer_file )
+
+@router.get("/id" , response_model=CourseResponse)
+def get_course(
+    id:int ,
+    service: CourseService = Depends(get_course_service) ,
+    db : Session = Depends(get_db)
+):
+    return service.get_course(db,id)
+
+@router.get("/" , response_model=list[CourseResponse])
+def get_courses(
+    service: CourseService = Depends(get_course_service) ,
+    db : Session = Depends(get_db)
+):
+    return service.get_courses(db)
+
+@router.delete("/id" , response_model=CourseResponse)
+def delete_course(
+    id:int ,
+    service: CourseService = Depends(get_course_service) ,
+    db : Session = Depends(get_db)
+):
+    return service.delete_course(db,id)
+
+@router.get("/teacher_id" , response_model= list[CourseResponse])
+def get_teacher_courses (
+    id : int ,
+    service: CourseService = Depends(get_course_service) ,
+    db : Session = Depends(get_db)
+):
+    return service.get_by_teacher_id(db,id)
+

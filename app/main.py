@@ -1,0 +1,30 @@
+from app.core.database import Base, engine
+import app.models
+from fastapi import FastAPI
+from app.routers import user_router
+from app.routers.role_router import router as role_router
+from app.routers.user_router import router as user_router
+from app.routers.auth_router import router as auth_router
+from app.routers.otp_router import router as  otp_router
+from app.routers.student_router import router as student_router
+from app.routers.teacher_router import router as teacher_router
+from app.routers.category_router import router as category_router
+from app.routers.course_router import router as course_router
+from app.routers.upload import router as upload_router
+Base.metadata.create_all(bind=engine)
+from fastapi.staticfiles import StaticFiles
+
+
+app = FastAPI()
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+app.include_router(role_router)
+app.include_router(user_router)
+app.include_router(auth_router)
+app.include_router(otp_router)
+app.include_router(student_router)
+app.include_router(teacher_router)
+app.include_router(category_router)
+app.include_router(course_router)
+app.include_router(upload_router)
+
