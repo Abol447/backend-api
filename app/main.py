@@ -1,7 +1,7 @@
 from app.core.database import Base, engine
 import app.models
 from fastapi import FastAPI
-from app.routers import user_router
+from app.routers import access_router, user_router
 from app.routers.role_router import router as role_router
 from app.routers.user_router import router as user_router
 from app.routers.auth_router import router as auth_router
@@ -11,8 +11,15 @@ from app.routers.teacher_router import router as teacher_router
 from app.routers.category_router import router as category_router
 from app.routers.course_router import router as course_router
 from app.routers.upload import router as upload_router
-Base.metadata.create_all(bind=engine)
 from fastapi.staticfiles import StaticFiles
+from app.routers.review_router import router as review_router
+from app.routers.section_router import router as section_router
+from app.routers.lesson import router as lesson_router
+from app.routers.access_router import router as access_router
+from app.routers.cart_course_router import router as cart_course_router
+from app.routers.payment_route import router as payment_router
+from app.routers.wishlist_router import router as whishlist_router
+Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI()
@@ -27,4 +34,10 @@ app.include_router(teacher_router)
 app.include_router(category_router)
 app.include_router(course_router)
 app.include_router(upload_router)
-
+app.include_router(review_router)
+app.include_router(section_router)
+app.include_router(lesson_router)
+app.include_router(access_router)
+app.include_router(cart_course_router)
+app.include_router(payment_router)
+app.include_router(whishlist_router)

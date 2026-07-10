@@ -25,6 +25,7 @@ class TeacherProfile(Base):
     education = Column(String(255), nullable=True)
 
     user = relationship("User", back_populates="teacher_profile")
+    
     courses = relationship(
         "Course",
         back_populates="teacher"

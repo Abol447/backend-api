@@ -3,6 +3,7 @@ from app.models.course import Course
 from app.Schema.course import CourseCreate, CourseUpdate
 from app.service.storage.local_storage import LocalStorage
 
+
 class CourseService:
     def __init__(
         self,

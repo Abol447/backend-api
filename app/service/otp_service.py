@@ -8,11 +8,13 @@ from app.models.user import User
 from app.models.role import Role
 from app.models.StudentProfile import StudentProfile
 from app.Schema.otp import OtpLogin
+from app.service.cart_service import cart_service
 from app.repositories.base import CRUDBase
 from app.core.security import create_access_token
 from app.service.student_service import StudentService
+from app.Schema.cart import CartCreate
 
-def verify_otp(db: Session, data: OtpLogin, student_service: StudentService):
+def verify_otp(db: Session, data: OtpLogin, student_service: StudentService, cart_service: cart_service):
 
     otp = (
         db.query(OtpCode)
@@ -47,8 +49,7 @@ def verify_otp(db: Session, data: OtpLogin, student_service: StudentService):
         db.add(user)
         db.commit()
         db.refresh(user)
-        print("StudentService:", student_service)
-        print("User ID:", user.id)
+        cart =  cart_service.create_cart(db, CartCreate(user_id=user.id))
         student_service.create_student(
             db,
             StudentCreate(

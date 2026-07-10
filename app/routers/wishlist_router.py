@@ -1,0 +1,62 @@
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+from app.dependencies.auth import get_current_user
+from app.core.database import get_db  
+from app.repositories.base import CRUDBase
+from app.models.wishlist import Wishlist
+from app.Schema.wishlist import WishlistCreate, WishlistUpdate, WishlistResponse
+from app.service.whishlist_service import WishlistService
+
+router = APIRouter(prefix="/wishlists", tags=["Wishlists"])
+
+
+def get_wishlist_service() -> WishlistService:
+    repo = CRUDBase(Wishlist)
+    return WishlistService(repo)
+
+
+@router.post("/", response_model=WishlistResponse, status_code=status.HTTP_201_CREATED)
+def create_wishlist(
+    course_id: int,
+    db: Session = Depends(get_db),
+    user : dict = Depends(get_current_user),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    return service.create_wishlist(db, course_id, user["sub"])
+
+
+@router.get("/{wishlist_id}", response_model=WishlistResponse)
+def get_wishlist(
+    wishlist_id: int,
+    db: Session = Depends(get_db),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    return service.get_wishlist(db, wishlist_id)
+
+
+@router.get("/user/{user_id}", response_model=list[WishlistResponse])
+def get_wishlists_by_user(
+    user : dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    return service.get_wishlists_by_user(db, user["sub"])
+
+
+@router.put("/{wishlist_id}", response_model=WishlistResponse)
+def update_wishlist(
+    wishlist_id: int,
+    wishlist_data: WishlistUpdate,
+    db: Session = Depends(get_db),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    return service.update(db, wishlist_id, wishlist_data)
+
+
+@router.delete("/{wishlist_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_wishlist(
+    wishlist_id: int,
+    db: Session = Depends(get_db),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    service.delete(db, wishlist_id)

@@ -81,19 +81,17 @@ class Course(Base):
         back_populates="courses"
     )
 
-   
+    sections = relationship(
+        "CourseSection",
+        back_populates="course",
+        cascade="all, delete-orphan"
+    )
 
-    # sections = relationship(
-    #     "CourseSection",
-    #     back_populates="course",
-    #     cascade="all, delete-orphan"
-    # )
-
-    # reviews = relationship(
-    #     "CourseReview",
-    #     back_populates="course",
-    #     cascade="all, delete-orphan"
-    # )
+    reviews = relationship(
+        "CourseReview",
+        back_populates="course",
+        cascade="all, delete-orphan"
+    )
 
     # goals = relationship(
     #     "CourseGoal",
@@ -106,22 +104,18 @@ class Course(Base):
     #     back_populates="course"
     # )
 
-    # cart_items = relationship(
-    #     "CartCourse",
-    #     back_populates="course"
-    # )
+    cart_items = relationship(
+        "CartCourse",
+        back_populates="course"
+    )
 
-    # wishlists = relationship(
-    #     "Wishlist",
-    #     back_populates="course"
-    # )
+    wishlists = relationship(
+        "Wishlist",
+        back_populates="course"
+    )
 
-    # payments = relationship(
-    #     "Payment",
-    #     back_populates="course"
-    # )
-
-    # accesses = relationship(
-    #     "CourseAccess",
-    #     back_populates="course"
-    # )
+    course_accesses = relationship(
+        "CourseAccess",
+        back_populates="course",
+        cascade="all, delete-orphan"
+)

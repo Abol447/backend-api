@@ -8,5 +8,5 @@ class refreshToken(BaseModel):
     refreshToken : str
 
 class Pass(BaseModel):
-    pre_pass : str
+    pre_pass : str | None = None
     new_pass : str

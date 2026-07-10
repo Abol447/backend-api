@@ -5,6 +5,7 @@ from sqlalchemy import pool
 from app.core.database import DATABASE_URL, Base 
 from alembic import context
 
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -24,6 +25,7 @@ from app.models.otp_code import OtpCode
 from app.models.StudentProfile import StudentProfile
 from app.models.TeacherProfile import TeacherProfile
 from app.models.course import Course
+from app.models.payment import Payment
 
 target_metadata = Base.metadata
 

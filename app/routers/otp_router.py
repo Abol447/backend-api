@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-
+from app.models.cart import  Cart
 from app.core.database import get_db
+from app.service.cart_service import cart_service
 from app.Schema.otp import CreateOtp, OtpLogin
 from app.models import StudentProfile
 from app.service import otp_service
@@ -13,6 +14,8 @@ router = APIRouter(
     tags=["Authentication"]
 )
 
+def get_cart_service():
+    return cart_service(CRUDBase(Cart))
 
 def get_student_service():
     return StudentService(CRUDBase(StudentProfile))
@@ -28,6 +31,7 @@ def send_otp(
 def verify_otp(
     data: OtpLogin,
     db: Session = Depends(get_db),
-    student_service: StudentService = Depends(get_student_service)
+    student_service: StudentService = Depends(get_student_service),
+    cart_service: cart_service = Depends(get_cart_service)
 ):
-    return otp_service.verify_otp(db, data, student_service)
+    return otp_service.verify_otp(db, data, student_service, cart_service)

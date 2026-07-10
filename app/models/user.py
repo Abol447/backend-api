@@ -85,3 +85,24 @@ class User(Base):
         back_populates="user",
         uselist=False
     )
+    reviews = relationship(
+        "CourseReview",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
+    course_accesses = relationship(
+        "CourseAccess",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
+    cart = relationship("Cart", back_populates="user")
+
+    payment = relationship ("Payment" , back_populates= "user")
+
+    wishlists = relationship(
+        "Wishlist",
+        back_populates="user",
+        cascade="all, delete-orphan",
+)

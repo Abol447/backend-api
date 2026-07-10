@@ -5,6 +5,7 @@ from app.service.course_service import CourseService
 from app.Schema.course import CourseCreate , CourseResponse , CourseUpdate 
 from fastapi import APIRouter , Depends , File ,UploadFile
 from sqlalchemy.orm import Session
+from app.dependencies.auth import get_current_user , require_roles
 
 router = APIRouter(
     prefix= "/course" , 
@@ -18,9 +19,9 @@ def get_course_service():
 def create_course(
     course_data: CourseCreate = Depends(CourseCreate.as_form),
     banner_file : UploadFile = File(...),
-     
     trailer_file : UploadFile = File(...) ,
     db: Session = Depends(get_db),
+    _ : dict = Depends(require_roles(["teacher"])),
     service: CourseService = Depends(get_course_service)
 ):
     return service.create_course(db,course_data,banner_file , trailer_file)
@@ -32,7 +33,9 @@ def update_course(
     course_data :   CourseUpdate = Depends(CourseUpdate.as_form),
     banner_file : UploadFile = File(None), 
     trailer_file : UploadFile = File(None) ,
+    _ : dict = Depends(require_roles(["teacher"])),
     service: CourseService = Depends(get_course_service) ,
+
     db :Session = Depends(get_db)
 
 ):
@@ -41,7 +44,7 @@ def update_course(
 @router.get("/id" , response_model=CourseResponse)
 def get_course(
     id:int ,
-    service: CourseService = Depends(get_course_service) ,
+    service: CourseService = Depends(get_course_service) ,    
     db : Session = Depends(get_db)
 ):
     return service.get_course(db,id)
@@ -57,7 +60,9 @@ def get_courses(
 def delete_course(
     id:int ,
     service: CourseService = Depends(get_course_service) ,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
+    _ : dict = Depends(require_roles(["teacher" , "admin"])),
+    
 ):
     return service.delete_course(db,id)
 
@@ -68,4 +73,5 @@ def get_teacher_courses (
     db : Session = Depends(get_db)
 ):
     return service.get_by_teacher_id(db,id)
+
 

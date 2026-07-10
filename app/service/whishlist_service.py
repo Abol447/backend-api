@@ -1,0 +1,75 @@
+import logging
+from app.models.wishlist import Wishlist
+from app.Schema.wishlist import WishlistCreate, WishlistUpdate
+from app.repositories.base import CRUDBase
+from app.exceptions import InternalServerException, NotFoundException
+from sqlalchemy.orm import Session
+from fastapi import HTTPException
+
+logger = logging.getLogger(__name__)
+
+
+class WishlistService:
+
+    def __init__(self, repo: CRUDBase[Wishlist, WishlistCreate, WishlistUpdate]):
+        self.repo = repo
+
+    def create_wishlist(self, db: Session, course_id: int, user_id: int):
+        try:
+            return self.repo.create(
+                db,
+                WishlistCreate(course_id=course_id, user_id=user_id)
+            )
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("failed to create wishlist")
+            raise InternalServerException(message="failed to create wishlist")
+
+    def get_wishlist(self, db: Session, wishlist_id: int):
+        try:
+            wishlist = self.repo.get(db, wishlist_id)
+            if not wishlist:
+                raise NotFoundException(entity="wishlist")
+            return wishlist
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("failed to get wishlist")
+            raise InternalServerException(message="failed to get wishlist")
+
+    def get_wishlists_by_user(self, db: Session, user_id: int):
+        try:
+            wishlists = self.repo.filter_by(db, user_id = user_id)  
+            if not wishlists:
+                raise NotFoundException(entity="wishlist")
+            return wishlists
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("failed to get wishlists")
+            raise InternalServerException(message="failed to get wishlists")
+
+    def delete(self, db: Session, wishlist_id: int):
+        try:
+            wishlist = self.repo.get(db, wishlist_id)
+            if not wishlist:
+                raise NotFoundException(entity="wishlist")
+            return self.repo.delete(db, wishlist_id)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("failed to delete wishlist")
+            raise InternalServerException(message="failed to delete wishlist")
+
+    def update(self, db: Session, wishlist_id: int, wishlist_data: WishlistUpdate):
+        try:
+            wishlist = self.repo.get(db, wishlist_id)
+            if not wishlist:
+                raise NotFoundException(entity="wishlist")
+            return self.repo.update(db, wishlist, wishlist_data)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("failed to update wishlist")
+            raise InternalServerException(message="failed to update wishlist")

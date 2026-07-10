@@ -5,3 +5,10 @@ from .StudentProfile import StudentProfile
 from .otp_code import OtpCode
 from .category import Category
 from .course import Course
+from .review import CourseReview
+from .section import CourseSection
+from .lesson import Lesson
+from .course_access import CourseAccess
+from .cart import Cart
+from .cart_course import CartCourse
+from .payment import Payment
