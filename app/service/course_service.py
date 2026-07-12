@@ -60,6 +60,9 @@ class CourseService:
     def get_by_teacher_id (self,db, teacher_id ):
         return self.repo.filter_by(db , teacher_id = teacher_id )
 
+    def get_course_by_category_id ( self , db  , category_id):
+        return self.repo.filter_by(db , category_id = category_id)
+
     def delete_course(self, db, course_id: int):
         storage = LocalStorage()
         course = self.get_course(db,course_id)

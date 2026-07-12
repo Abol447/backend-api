@@ -1,12 +1,13 @@
 from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.models.user import User
-from app.Schema.auth import user_login , refreshToken , Pass
+from app.Schema.auth import user_login , refreshToken , Pass , reset_password
 from app.core.security import (
     verify_password,
     create_access_token,
     hash_password
 )
+from app.exceptions import NotFoundException
 from datetime import datetime , timedelta
 
 # def logout(db :Session )
@@ -33,7 +34,7 @@ def login(
         {
             "sub": str(user.id),
             "username": user.username,
-            "role": user.role.name,
+            "role": user.role.name if user.role else None,
             "type": "access"
         }
     )
@@ -41,7 +42,7 @@ def login(
         {
             "sub": str(user.id),
             "username": user.username,
-            "role": user.role.name,
+            "role": user.role.name if user.role else None,
             "type" : "refresh"
         }
         , timedelta(days=2)
@@ -55,7 +56,7 @@ def login(
         "refresh_token": refresh_token,
         "userName" : user.username,
         "phone_number" : user.phone_number,
-        "role" : user.role.name
+        "role": user.role.name if user.role else None
     }
 
 def refresh_token(token: refreshToken):
@@ -81,6 +82,18 @@ def refresh_token(token: refreshToken):
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+def set_password (user_data : reset_password , db: Session , user_id) : 
+    user_db =  db.query(User).filter(User.id == user_id).first()
+    if user_db is None :
+        raise NotFoundException("user")
+    pass_hash = hash_password(user_data.new_pass)
+    user_db.password_hash = pass_hash
+    db.commit()
+    db.refresh(user_db)
+    return user_db
+        
 
 def changePassword (user_data : Pass, db:Session , user_id):
     user_db = db.query(User).filter(User.id == user_id).first()

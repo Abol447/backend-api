@@ -12,3 +12,4 @@ from .course_access import CourseAccess
 from .cart import Cart
 from .cart_course import CartCourse
 from .payment import Payment
+from .hero_section import HeroSection

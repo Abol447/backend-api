@@ -5,7 +5,7 @@ from typing import Optional
 class UserOut (BaseModel):
     id  : int
     avatar: Optional[str] = None
-    role_id : int
+    role_id : int | None
     username :str
     phone_number : Optional[str] = None
     created_at : datetime

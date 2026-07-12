@@ -74,4 +74,10 @@ def get_teacher_courses (
 ):
     return service.get_by_teacher_id(db,id)
 
-
+@router.get("/category/category_id" , response_model= list[CourseResponse])
+def get_teacher_courses (
+    category_id : int , 
+    service: CourseService = Depends(get_course_service) ,
+    db : Session = Depends(get_db)
+):
+    return service.get_by_teacher_id(db,category_id)

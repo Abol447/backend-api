@@ -19,6 +19,7 @@ from app.routers.access_router import router as access_router
 from app.routers.cart_course_router import router as cart_course_router
 from app.routers.payment_route import router as payment_router
 from app.routers.wishlist_router import router as whishlist_router
+from app.routers.hero_router import router as hero_router
 Base.metadata.create_all(bind=engine)
 
 
@@ -41,3 +42,4 @@ app.include_router(access_router)
 app.include_router(cart_course_router)
 app.include_router(payment_router)
 app.include_router(whishlist_router)
+app.include_router(hero_router)

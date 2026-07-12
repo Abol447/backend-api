@@ -10,3 +10,6 @@ class refreshToken(BaseModel):
 class Pass(BaseModel):
     pre_pass : str | None = None
     new_pass : str
+
+class reset_password (BaseModel) : 
+    new_pass : str

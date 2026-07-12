@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.Schema.auth import refreshToken
 from app.core.database import SessionLocal
-from app.Schema.auth import user_login 
-from app.Schema.user import UserCreate
-from app.service.auth_service import login , refresh_token as ref , changePassword 
+from app.Schema.auth import user_login , reset_password 
+from app.Schema.user import UserCreate , UserOut
+from app.service.auth_service import login , refresh_token as ref , changePassword  , set_password
 from app.service.user_service import create_user
 from app.dependencies.auth import get_current_user
 from app.Schema.auth import Pass
@@ -66,3 +66,10 @@ def change_password(
     )
 
 
+@router.post ("/set_password" , response_model= UserOut)
+def set_pssword (
+    user_data : reset_password , 
+    db:Session = Depends(get_db),
+    current_user = Depends (get_current_user)
+):
+  return  set_password (user_data , db  , current_user["sub"])
