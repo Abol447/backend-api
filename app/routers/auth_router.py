@@ -37,7 +37,7 @@ def user_login(
         )
 
     return {
-        "access_token": token,
+        "data": token,
         "token_type": "bearer"
     }
 

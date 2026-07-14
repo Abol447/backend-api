@@ -7,12 +7,18 @@ from sqlalchemy.orm import Session
 from app.dependencies.auth import get_current_user, require_roles
 from app.repositories.base import CRUDBase
 from app.exceptions import NotFoundException
-
+from app.models.course_access import  CourseAccess
+from app.service.accsess_service import AccessService
 
 router = APIRouter(
     prefix="/review",
     tags=["review"]
 )
+
+def get_access_service():
+    repo = CRUDBase(CourseAccess)
+    return AccessService(repo)
+
 
 def get_review_service():
     repo = CRUDBase(CourseReview)
@@ -22,9 +28,11 @@ def get_review_service():
 def create_review(
     review_data: CourseReviewCreate,
     db: Session = Depends(get_db),
+    user : dict = Depends(get_current_user),
+    access_service : AccessService = Depends(get_access_service),
     service: CourseReviewService = Depends(get_review_service)
 ):
-    return service.create_review(db, review_data)
+    return service.create_review(db, review_data , user["sub"] , access_service)
 
 @router.get("/", response_model=list[CourseReviewResponse])
 def get_reviews(

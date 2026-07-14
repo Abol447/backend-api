@@ -84,4 +84,4 @@ class AccessService :
             course_id=course_id
         )
 
-        return access is not None
+        return len(access) > 0

@@ -6,14 +6,43 @@ from app.Schema.course import CourseCreate , CourseResponse , CourseUpdate
 from fastapi import APIRouter , Depends , File ,UploadFile
 from sqlalchemy.orm import Session
 from app.dependencies.auth import get_current_user , require_roles
+from app.service.accsess_service import CourseAccess , AccessService
+from app.service.teacher_service import teacherService , Teacher
+from app.service.review_service import CourseReviewService , CourseReview
 
 router = APIRouter(
     prefix= "/course" , 
     tags=["course"]
 )
-def get_course_service():
+
+
+def get_review_service():
+    repo = CRUDBase(CourseReview)
+    return CourseReviewService(repo)
+
+
+def get_access_service():
+    repo = CRUDBase(CourseAccess)
+    return AccessService(repo)
+
+
+def get_teacher_service():
+    repo = CRUDBase(Teacher)
+    return teacherService(repo)
+
+
+def get_course_service(
+    review_service: CourseReviewService = Depends(get_review_service),
+    access_service: AccessService = Depends(get_access_service),
+    teacher_service: teacherService = Depends(get_teacher_service),
+):
     repo = CRUDBase(Course)
-    return CourseService(repo)
+    return CourseService(
+        repo,
+        review_service,
+        access_service,
+        teacher_service,
+    )
 
 @router.post("/", response_model=CourseResponse)
 def create_course(
@@ -33,7 +62,7 @@ def update_course(
     course_data :   CourseUpdate = Depends(CourseUpdate.as_form),
     banner_file : UploadFile = File(None), 
     trailer_file : UploadFile = File(None) ,
-    _ : dict = Depends(require_roles(["teacher"])),
+    _ : dict = Depends(require_roles(*["teacher"])),
     service: CourseService = Depends(get_course_service) ,
 
     db :Session = Depends(get_db)
@@ -61,7 +90,7 @@ def delete_course(
     id:int ,
     service: CourseService = Depends(get_course_service) ,
     db : Session = Depends(get_db),
-    _ : dict = Depends(require_roles(["teacher" , "admin"])),
+    _ : dict = Depends(require_roles(*["teacher" , "admin"])),
     
 ):
     return service.delete_course(db,id)

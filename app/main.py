@@ -20,11 +20,22 @@ from app.routers.cart_course_router import router as cart_course_router
 from app.routers.payment_route import router as payment_router
 from app.routers.wishlist_router import router as whishlist_router
 from app.routers.hero_router import router as hero_router
+from fastapi.middleware.cors import CORSMiddleware
 Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(role_router)
 app.include_router(user_router)

@@ -2,14 +2,22 @@ from app.repositories.base import CRUDBase
 from app.models.course import Course
 from app.Schema.course import CourseCreate, CourseUpdate
 from app.service.storage.local_storage import LocalStorage
-
+from app.service.accsess_service import AccessService
+from app.service.teacher_service import teacherService 
+from app.service.review_service import CourseReviewService 
 
 class CourseService:
     def __init__(
         self,
-        repo: CRUDBase[Course, CourseCreate, CourseUpdate]
+        repo: CRUDBase[Course , CourseCreate , CourseUpdate],
+        review_service: CourseReviewService,
+        access_service: AccessService,
+        teacher_service: teacherService,
     ):
         self.repo = repo
+        self.review_service = review_service
+        self.access_service = access_service
+        self.teacher_service = teacher_service
     
     def create_course(self, db, data: CourseCreate , banner , trailer):
         banner_url = None
@@ -27,9 +35,14 @@ class CourseService:
         return self.repo.create(db, data)
 
     def get_courses(self, db):
+       
+        
         return self.repo.get_all(db)
 
     def get_course(self, db, course_id: int):
+        course  = self.repo.get(db, course_id)
+        teacher_fullname = course.teacher.firstname + " " + course.teacher.lastname
+        
         return self.repo.get(db, course_id)
 
     def update_course(self, db, course_id: int, data: CourseUpdate, banner, trailer):

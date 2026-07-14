@@ -101,24 +101,20 @@ class CourseResponse(BaseModel):
     id: int
     title: str
     description: Optional[str]
-
     teacher_id: int
     category_id: Optional[int]
     course_level: CourseLevel
-
     prerequisites: Optional[str]
-
     price: Decimal
-
     banner: Optional[str]
     trailer_url: Optional[str]
-
     is_free: bool
-
     status: CourseStatus
-
     course_hour: int
 
+    rating : Decimal 
+    teacher_fullname : str 
+    students : int
    
 
     class Config:

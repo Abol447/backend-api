@@ -1,11 +1,12 @@
 from fastapi import HTTPException
-
+from app.service.accsess_service import AccessService
 from app.Schema.review import CourseReviewCreate, CourseReviewUpdate
 from app.models.review import CourseReview
 from app.repositories.base import CRUDBase
 from app.exceptions import (
     NotFoundException,
     InternalServerException,
+    ForbiddenException
 )
 
 
@@ -16,15 +17,18 @@ class CourseReviewService:
     ):
         self.repo = repo
 
-    def create_review(self, db, data: CourseReviewCreate):
+    def create_review(self, db, data: CourseReviewCreate , user_id :int , access_service :AccessService)  :
         try:
-            return self.repo.create(db, data)
-
+            if  access_service.have_access(db , user_id , data.course_id):
+                data.user_id = user_id
+                return self.repo.create(db, data) 
+            raise ForbiddenException("you dont have access to this course ")
         except HTTPException:
             raise
 
-        except Exception:
+        except Exception as e:
             db.rollback()
+            print (e)
             raise InternalServerException(
                 message="Failed to create review"
             )

@@ -6,10 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CourseReviewCreate(BaseModel):
     course_id: int
-    user_id: int
-
+    user_id : int | None = None
     rating: int = Field(..., ge=1, le=5)
-
     comment: Optional[str] = None
 
 
