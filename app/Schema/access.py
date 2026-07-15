@@ -20,6 +20,9 @@ class CourseAccessUpdate(BaseModel):
     access_type: AccessType | None = None
 
 
+class courseAccessCount(BaseModel) : 
+    user_id: int
+
 class CourseAccessResponse(BaseModel):
     id: int
     user_id: int

@@ -3,7 +3,9 @@ from typing import Optional
 from fastapi import Form
 from decimal import Decimal
 from app.models.course import CourseLevel , CourseStatus
-
+from app.Schema.teacher import TeacherOut
+from app.Schema.access import courseAccessCount
+from app.Schema.review import courseRating
 class CourseCreate(BaseModel):
     title: str
     description: Optional[str] = None
@@ -111,11 +113,10 @@ class CourseResponse(BaseModel):
     is_free: bool
     status: CourseStatus
     course_hour: int
-
-    rating : Decimal 
-    teacher_fullname : str 
-    students : int
-   
-
     class Config:
         from_attributes = True
+
+
+
+
+   

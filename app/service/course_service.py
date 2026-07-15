@@ -1,23 +1,19 @@
 from app.repositories.base import CRUDBase
 from app.models.course import Course
 from app.Schema.course import CourseCreate, CourseUpdate
-from app.service.storage.local_storage import LocalStorage
-from app.service.accsess_service import AccessService
-from app.service.teacher_service import teacherService 
-from app.service.review_service import CourseReviewService 
-
+from app.service.storage.local_storage import LocalStorage 
+from app.exceptions import InternalServerException
+from app.repositories.course_repository import CourseRepository
+from app.Schema.course_filter import CourseFilter , CourseListResponse 
+from app.Schema.common.pagination import PaginatedResponse
+from math import ceil
 class CourseService:
     def __init__(
         self,
-        repo: CRUDBase[Course , CourseCreate , CourseUpdate],
-        review_service: CourseReviewService,
-        access_service: AccessService,
-        teacher_service: teacherService,
+        repo: CourseRepository
     ):
         self.repo = repo
-        self.review_service = review_service
-        self.access_service = access_service
-        self.teacher_service = teacher_service
+    
     
     def create_course(self, db, data: CourseCreate , banner , trailer):
         banner_url = None
@@ -34,15 +30,51 @@ class CourseService:
         data.trailer_url = trailer_url
         return self.repo.create(db, data)
 
-    def get_courses(self, db):
-       
-        
-        return self.repo.get_all(db)
+  
+
+
+    def get_courses(self, db, filter_params: CourseFilter):
+        try:
+            rows, total_items = self.repo.get_courses(db, filter_params)
+
+            result = []
+
+            for course, firstname, lastname, rating, students in rows:
+                result.append(
+                    CourseListResponse(
+                        id=course.id,
+                        title=course.title,
+                        banner=course.banner,
+                        teacher_name=f"{firstname} {lastname}",
+                        rating=float(rating) if rating is not None else 0.0,
+                        students=students or 0,
+                        price=course.price,
+                    )
+                )
+
+
+            total_pages = ceil(
+                total_items / filter_params.page_size
+            )
+
+
+            return PaginatedResponse[CourseListResponse](
+            items=result,
+            page=filter_params.page,
+            page_size=filter_params.page_size,
+            total_items=total_items,
+            total_pages=total_pages,
+            has_next=filter_params.page < total_pages,
+            has_previous=filter_params.page > 1
+        )
+
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            raise e
 
     def get_course(self, db, course_id: int):
-        course  = self.repo.get(db, course_id)
-        teacher_fullname = course.teacher.firstname + " " + course.teacher.lastname
-        
         return self.repo.get(db, course_id)
 
     def update_course(self, db, course_id: int, data: CourseUpdate, banner, trailer):

@@ -20,6 +20,7 @@ from app.routers.cart_course_router import router as cart_course_router
 from app.routers.payment_route import router as payment_router
 from app.routers.wishlist_router import router as whishlist_router
 from app.routers.hero_router import router as hero_router
+print("course_router imported")
 from fastapi.middleware.cors import CORSMiddleware
 Base.metadata.create_all(bind=engine)
 

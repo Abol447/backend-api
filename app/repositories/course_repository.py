@@ -1,0 +1,117 @@
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+from app.models.TeacherProfile import TeacherProfile
+from app.models.course_access import CourseAccess
+from app.models.review import CourseReview
+from app.models.course import Course
+from app.Schema.course import CourseCreate, CourseUpdate
+from app.repositories.base import CRUDBase
+from app.Schema.course_filter import CourseFilter , CourseSort
+from math import ceil
+
+
+class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
+    def __init__(self):
+        super().__init__(Course) 
+    
+    SORT_MAP = {
+        CourseSort.newest: Course.id.desc(),
+        CourseSort.oldest: Course.id.asc(),
+        CourseSort.price_low: Course.price.asc(),
+        CourseSort.price_high: Course.price.desc(),
+    }
+
+
+    def get_courses(
+        self,
+        db: Session,
+        filters: CourseFilter
+    ):
+
+        query = (
+            db.query(
+            Course,
+            TeacherProfile.firstname,
+            TeacherProfile.lastname,
+            func.avg(CourseReview.rating).label("rating"),
+            func.count(CourseAccess.id).label("students"),
+        )
+            .join(
+                TeacherProfile,
+                Course.teacher_id == TeacherProfile.id
+            )
+            .outerjoin(
+                CourseReview,
+                Course.id == CourseReview.course_id
+            )
+            .outerjoin(
+                CourseAccess,
+                Course.id == CourseAccess.course_id
+            )
+            .group_by(
+                Course.id,
+                TeacherProfile.firstname,
+                TeacherProfile.lastname
+            )
+        )
+
+
+        count_query = db.query(func.count(Course.id))
+
+
+
+        if filters.search:
+            query = query.filter(
+                Course.title.ilike(f"%{filters.search}%")
+            )
+
+            count_query = count_query.filter(
+                Course.title.ilike(f"%{filters.search}%")
+            )
+
+
+        if filters.category_id:
+            query = query.filter(
+                Course.category_id == filters.category_id
+            )
+
+            count_query = count_query.filter(
+                Course.category_id == filters.category_id
+            )
+
+
+        if filters.teacher_id:
+            query = query.filter(
+                Course.teacher_id == filters.teacher_id
+            )
+
+            count_query = count_query.filter(
+                Course.teacher_id == filters.teacher_id
+            )
+
+
+        
+        total_items = count_query.scalar()
+
+
+        
+
+        if filters.sort:
+            query = query.order_by(
+                self.SORT_MAP[filters.sort]
+            )
+
+
+        
+
+        offset = (filters.page - 1) * filters.page_size
+
+        items = (
+            query
+            .offset(offset)
+            .limit(filters.page_size)
+            .all()
+        )
+
+
+        return items, total_items

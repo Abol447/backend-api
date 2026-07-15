@@ -17,16 +17,16 @@ class CourseReviewUpdate(BaseModel):
     comment: Optional[str] = None
 
 
+class courseRating (BaseModel) :
+    rating: int
+
 class CourseReviewResponse(BaseModel):
     id: int
-
     course_id: int
     user_id: int
-
     rating: int
     comment: Optional[str]
-
     created_at: datetime
     updated_at: datetime
-
+    
     model_config = ConfigDict(from_attributes=True)

@@ -1,48 +1,22 @@
 from app.core.database import get_db
 from app.models.course import Course
-from app.repositories.base import CRUDBase 
+from app.repositories.course_repository import CourseRepository 
 from app.service.course_service import CourseService
 from app.Schema.course import CourseCreate , CourseResponse , CourseUpdate 
 from fastapi import APIRouter , Depends , File ,UploadFile
 from sqlalchemy.orm import Session
+from app.Schema.common.pagination import PaginatedResponse
 from app.dependencies.auth import get_current_user , require_roles
-from app.service.accsess_service import CourseAccess , AccessService
-from app.service.teacher_service import teacherService , Teacher
-from app.service.review_service import CourseReviewService , CourseReview
+from app.Schema.course_filter import CourseListResponse , CourseFilter
 
 router = APIRouter(
     prefix= "/course" , 
     tags=["course"]
 )
 
-
-def get_review_service():
-    repo = CRUDBase(CourseReview)
-    return CourseReviewService(repo)
-
-
-def get_access_service():
-    repo = CRUDBase(CourseAccess)
-    return AccessService(repo)
-
-
-def get_teacher_service():
-    repo = CRUDBase(Teacher)
-    return teacherService(repo)
-
-
-def get_course_service(
-    review_service: CourseReviewService = Depends(get_review_service),
-    access_service: AccessService = Depends(get_access_service),
-    teacher_service: teacherService = Depends(get_teacher_service),
-):
-    repo = CRUDBase(Course)
-    return CourseService(
-        repo,
-        review_service,
-        access_service,
-        teacher_service,
-    )
+def get_course_service():
+    repo = CourseRepository()
+    return CourseService(repo)
 
 @router.post("/", response_model=CourseResponse)
 def create_course(
@@ -78,12 +52,14 @@ def get_course(
 ):
     return service.get_course(db,id)
 
-@router.get("/" , response_model=list[CourseResponse])
+@router.get("", response_model=PaginatedResponse[CourseListResponse])
 def get_courses(
-    service: CourseService = Depends(get_course_service) ,
-    db : Session = Depends(get_db)
+    service: CourseService = Depends(get_course_service),
+    filters: CourseFilter = Depends(),
+    db: Session = Depends(get_db)
 ):
-    return service.get_courses(db)
+    return service.get_courses(db, filters)
+
 
 @router.delete("/id" , response_model=CourseResponse)
 def delete_course(

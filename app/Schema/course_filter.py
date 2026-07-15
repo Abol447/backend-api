@@ -1,0 +1,47 @@
+from decimal import Decimal
+from typing import Optional
+from app.Schema.common.pagination import PaginationParams
+from pydantic import BaseModel
+# from app.models.course import CourseLevel
+from enum import Enum
+
+
+class CourseSort(str, Enum):
+    newest = "newest"
+    oldest = "oldest"
+    price_low = "price_low"
+    price_high = "price_high"
+
+class CourseLevelEnum(str, Enum):
+    beginner = "beginner"
+    intermediate = "intermediate"
+    advanced = "advanced"
+
+class CourseFilter(PaginationParams):
+
+    search: Optional[str] = None
+
+    teacher_id: Optional[int] = None
+
+    category_id: Optional[int] = None
+
+    level: Optional[CourseLevelEnum] = None
+
+    is_free: Optional[bool] = None
+
+    min_price: Optional[float] = None
+
+    max_price: Optional[float] = None
+
+    sort: Optional[CourseSort] = None
+
+
+
+class CourseListResponse(BaseModel):
+    id: int
+    title: str
+    banner: str
+    teacher_name: str
+    rating: float
+    students: int
+    price: Decimal
