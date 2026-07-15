@@ -118,4 +118,10 @@ class Course(Base):
         "CourseAccess",
         back_populates="course",
         cascade="all, delete-orphan"
-)
+    )
+
+    
+    discounts = relationship (
+        "DiscountCourse" , 
+        back_populates= "course"
+    )

@@ -13,3 +13,5 @@ from .cart import Cart
 from .cart_course import CartCourse
 from .payment import Payment
 from .hero_section import HeroSection
+from .discount import Discount
+from .discount_course import DiscountCourse
