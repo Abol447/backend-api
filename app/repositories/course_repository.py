@@ -8,6 +8,8 @@ from app.Schema.course import CourseCreate, CourseUpdate
 from app.repositories.base import CRUDBase
 from app.Schema.course_filter import CourseFilter , CourseSort
 from math import ceil
+from app.models.discount import Discount 
+from app.models.discount_course import DiscountCourse
 
 
 class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
@@ -35,6 +37,7 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
             TeacherProfile.lastname,
             func.avg(CourseReview.rating).label("rating"),
             func.count(CourseAccess.id).label("students"),
+            Discount.percent.label("discount")
         )
             .join(
                 TeacherProfile,
@@ -48,17 +51,22 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 CourseAccess,
                 Course.id == CourseAccess.course_id
             )
+            .outerjoin(
+                DiscountCourse ,
+                DiscountCourse.course_id == Course.id 
+            )
             .group_by(
                 Course.id,
                 TeacherProfile.firstname,
-                TeacherProfile.lastname
+                TeacherProfile.lastname , 
+                Discount.percent
             )
         )
 
 
         count_query = db.query(func.count(Course.id))
 
-
+        
 
         if filters.search:
             query = query.filter(

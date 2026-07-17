@@ -105,4 +105,13 @@ class User(Base):
         "Wishlist",
         back_populates="user",
         cascade="all, delete-orphan",
-)
+    )
+    coupons = relationship(
+    "Coupon",
+    back_populates="user"
+    )
+
+    coupon_usages = relationship(
+    "CouponUsage",
+    back_populates="user"
+    )

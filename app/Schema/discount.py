@@ -13,7 +13,7 @@ class DiscountCreate(BaseModel):
 
     expire_at: datetime
 
-    is_global: bool = False
+   
 
 class DiscountUpdate(BaseModel):
     percent: Decimal | None = Field(
@@ -23,8 +23,14 @@ class DiscountUpdate(BaseModel):
     )
 
     expire_at: datetime | None = None
+    
 
-    is_global: bool | None = None
+
+class discount_coupon_out (BaseModel) : 
+    percent : Decimal 
+    expire_at: datetime
+    
+    
 
 
 class DiscountResponse(BaseModel):
@@ -34,9 +40,8 @@ class DiscountResponse(BaseModel):
 
     created_at: datetime
 
-    expire_at: datetime
+    
 
-    is_global: bool
 
 
     class Config:

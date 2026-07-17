@@ -26,6 +26,7 @@ from app.models.StudentProfile import StudentProfile
 from app.models.TeacherProfile import TeacherProfile
 from app.models.course import Course
 from app.models.payment import Payment
+from app.models.discount import Discount
 
 target_metadata = Base.metadata
 

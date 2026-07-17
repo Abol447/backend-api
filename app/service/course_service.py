@@ -39,7 +39,7 @@ class CourseService:
 
             result = []
 
-            for course, firstname, lastname, rating, students in rows:
+            for course, firstname, lastname, rating, students , discount in rows:
                 result.append(
                     CourseListResponse(
                         id=course.id,
@@ -49,6 +49,7 @@ class CourseService:
                         rating=float(rating) if rating is not None else 0.0,
                         students=students or 0,
                         price=course.price,
+                        discount= discount
                     )
                 )
 

@@ -29,14 +29,13 @@ class Discount(Base):
         nullable=False
     )
 
-    is_global = Column(
-        Boolean,
-        default=False,
-        nullable=False
-    )
-
     courses = relationship(
         "DiscountCourse" , 
         back_populates= "discount"
+    )
+
+    coupons = relationship(
+        "Coupon",
+        back_populates="discount"
     )
 

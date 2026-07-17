@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Optional
+from typing import Optional 
 from app.Schema.common.pagination import PaginationParams
 from pydantic import BaseModel
 # from app.models.course import CourseLevel
@@ -45,3 +45,4 @@ class CourseListResponse(BaseModel):
     rating: float
     students: int
     price: Decimal
+    discount : Optional[Decimal] = None
