@@ -66,10 +66,26 @@ def verify_otp(db: Session, data: OtpLogin, student_service: StudentService, car
         "type" : "access",
         "role": user.role.name if user.role else "Student"
     })
+    refresh_token  = create_access_token(
+        {
+            "sub": str(user.id),
+            "username": user.username,
+            "role": user.role.name if user.role else None,
+            "type" : "refresh"
+        }
+        , timedelta(days=2)
+    )
+    user.refresh_token = refresh_token
+    db.commit()
+    db.refresh(user)
 
     return {
         "access_token": token,
-        "token_type": "bearer"
+        "refresh_token": refresh_token,
+        "id" : user.id ,
+        "userName" : user.username,
+        "phone_number" : user.phone_number,
+        "role": user.role.name if user.role else None
     }
 
 def create_otp(db: Session, phone_number: str):
