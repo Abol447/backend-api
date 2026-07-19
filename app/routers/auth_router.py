@@ -24,7 +24,7 @@ def get_db():
 
 
 @router.post("/login")
-def user_login(
+def login_user(
     user_data: user_login,
     db: Session = Depends(get_db)
 ):

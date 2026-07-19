@@ -1,86 +1,95 @@
-from datetime import datetime
-from enum import Enum
-
 from sqlalchemy import (
-    DateTime,
-    Enum as SqlEnum,
+    Column,
+    Integer,
     ForeignKey,
-    Numeric,
+    Enum,
     String,
-    func,
+    DECIMAL,
+    DateTime
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.Schema.payment import PaymentStatus
 
-
-class PaymentStatus(str, Enum):
-    PENDING = "pending"
-    SUCCESS = "success"
-    FAILED = "failed"
-    CANCELED = "canceled"
-
-class PaymentMethod(str, Enum):
-    ZARINPAL = "zarinpal"
-    STRIPE = "stripe"
 
 class Payment(Base):
     __tablename__ = "payments"
 
-    id: Mapped[int] = mapped_column(
-        primary_key=True,
-        index=True,
+    id = Column(
+    Integer,
+    primary_key=True,
+    index=True
+    )
+    
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
     )
 
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
+    cart_id = Column(
+        Integer,
+        ForeignKey("cart.id"),
         nullable=False,
     )
 
-    cart_id: Mapped[int] = mapped_column(
-        ForeignKey("cart.id", ondelete="CASCADE"),
-        nullable=False,
+    coupon_id = Column(
+        Integer,
+        ForeignKey("coupons.id"),
+        nullable=True
     )
 
-    amount: Mapped[float] = mapped_column(
-        Numeric(10, 2),
-        nullable=False,
+    original_amount = Column(
+        DECIMAL(10, 2),
+        nullable=False
     )
 
-    status: Mapped[PaymentStatus] = mapped_column(
-        SqlEnum(PaymentStatus),
+    discount_amount = Column(
+        DECIMAL(10, 2),
+        nullable=False,
+        default=0
+    )
+
+    amount = Column(
+        DECIMAL(10, 2),
+        nullable=False
+    )
+
+    status = Column(
+        Enum(PaymentStatus),
         default=PaymentStatus.PENDING,
-        nullable=False,
+        nullable=False
     )
 
-    transaction_id: Mapped[str | None] = mapped_column(
+    transaction_id = Column(
         String(255),
-        nullable=True,
+        nullable=True
     )
 
-    payment_method: Mapped[PaymentMethod | None] = mapped_column(
+    payment_method = Column(
         String(50),
-        default= PaymentMethod.ZARINPAL ,
-        nullable=True,
+        nullable=True
     )
-
-    created_at: Mapped[datetime] = mapped_column(
+    created_at = Column(
         DateTime,
-        server_default=func.now(),
+        default=datetime.utcnow
     )
-
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
-    )
-
     user = relationship(
         "User",
-        back_populates="payment",
+        back_populates="payments"
     )
 
     cart = relationship(
         "Cart",
-        back_populates="payments",
+        back_populates="payments"
     )
+
+    coupon = relationship(
+        "Coupon",
+        back_populates="payments"
+    )
+
+    

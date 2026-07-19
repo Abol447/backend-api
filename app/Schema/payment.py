@@ -1,7 +1,10 @@
-from datetime import datetime
-from enum import Enum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
+from decimal import Decimal
+from datetime import datetime
+from typing import Optional
+
+from enum import Enum
 
 
 class PaymentStatus(str, Enum):
@@ -15,28 +18,44 @@ class PaymentMethod(str, Enum):
     STRIPE = "stripe"
 
 
-class PaymentCreate(BaseModel):
-    user_id: int
-    cart_id: int
-    amount: float
-    payment_method: PaymentMethod | None = None
 
+
+class PaymentCreate(BaseModel):
+    cart_id: int
+    user_id : int
+    coupon_id: Optional[int] = None
+    original_amount: Decimal
+    discount_amount: Decimal = Decimal("0")
+    amount: Decimal
+    payment_method: Optional[str] = None
+
+class PaymentRequest(BaseModel):
+    coupon_code: str | None = None
 
 class PaymentUpdate(BaseModel):
-    status: PaymentStatus | None = None
-    transaction_id: str | None = None
-    payment_method: str | None = None
+    status: Optional[PaymentStatus] = None
+    transaction_id: Optional[str] = None
+    payment_method: Optional[str] = None
 
 
-class PaymentResponse(BaseModel):
+class PaymentOut(BaseModel):
     id: int
+
     user_id: int
     cart_id: int
-    amount: float
-    status: PaymentStatus
-    transaction_id: str | None = None
-    payment_method: str | None = None
-    created_at: datetime
-    updated_at: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+    coupon_id: Optional[int] = None
+
+    original_amount: Decimal
+    discount_amount: Decimal
+    amount: Decimal
+
+    status: PaymentStatus
+
+    transaction_id: Optional[str] = None
+    payment_method: Optional[str] = None
+
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

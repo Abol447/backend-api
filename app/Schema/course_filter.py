@@ -11,6 +11,7 @@ class CourseSort(str, Enum):
     oldest = "oldest"
     price_low = "price_low"
     price_high = "price_high"
+    popular = "popular"
 
 class CourseLevelEnum(str, Enum):
     beginner = "beginner"
@@ -24,6 +25,8 @@ class CourseFilter(PaginationParams):
     teacher_id: Optional[int] = None
 
     category_id: Optional[int] = None
+
+    user_id : Optional[int] = None
 
     level: Optional[CourseLevelEnum] = None
 
@@ -40,6 +43,8 @@ class CourseFilter(PaginationParams):
 class CourseListResponse(BaseModel):
     id: int
     title: str
+    course_level : str
+    course_hour : int
     banner: str
     teacher_name: str
     rating: float

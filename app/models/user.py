@@ -99,7 +99,7 @@ class User(Base):
 
     cart = relationship("Cart", back_populates="user")
 
-    payment = relationship ("Payment" , back_populates= "user")
+    payments = relationship ("Payment" , back_populates= "user")
 
     wishlists = relationship(
         "Wishlist",

@@ -21,6 +21,8 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
         CourseSort.oldest: Course.id.asc(),
         CourseSort.price_low: Course.price.asc(),
         CourseSort.price_high: Course.price.desc(),
+        CourseSort.popular: func.avg(CourseReview.rating).desc() 
+
     }
 
 
@@ -55,6 +57,11 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 DiscountCourse ,
                 DiscountCourse.course_id == Course.id 
             )
+            .outerjoin(
+                Discount , 
+                DiscountCourse.discount_id == Discount.id
+            )
+            
             .group_by(
                 Course.id,
                 TeacherProfile.firstname,
@@ -87,6 +94,14 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 Course.category_id == filters.category_id
             )
 
+        if filters.user_id:
+            query = query.filter(
+                CourseAccess.user_id == filters.user_id
+            )
+
+            count_query = count_query.filter(
+                CourseAccess.user_id == filters.user_id
+            )
 
         if filters.teacher_id:
             query = query.filter(

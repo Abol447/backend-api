@@ -27,6 +27,17 @@ from app.models.TeacherProfile import TeacherProfile
 from app.models.course import Course
 from app.models.payment import Payment
 from app.models.discount import Discount
+from app.models.cart import Cart
+from app.models.cart_course import CartCourse
+from app.models.category import Category
+from app.models.coupon_usage import CouponUsage
+from app.models.coupon import Coupon 
+from app.models.course_access import CourseAccess
+from app.models.discount_course import DiscountCourse
+from app.models.hero_section import HeroSection 
+from app.models.section import CourseSection
+from app.models.lesson import Lesson
+
 
 target_metadata = Base.metadata
 

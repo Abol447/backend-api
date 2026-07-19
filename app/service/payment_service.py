@@ -1,5 +1,6 @@
-from app.repositories.base import CRUDBase
+from app.repositories.payment_repository import  payment_repository
 from app.models.payment import Payment
+from app.repositories.CouponUsage_repository import CouponUsageRepository
 from app.Schema.payment import PaymentCreate , PaymentUpdate
 from sqlalchemy.orm import Session
 from app.exceptions import InternalServerException , NotFoundException
@@ -10,21 +11,32 @@ import logging
 logger = logging.getLogger(__name__)
 
 class PaymentService:
-    def __init__(self, repo: CRUDBase[Payment, PaymentCreate, PaymentUpdate]):
-        self.repo = repo
+    def __init__(self, payment_repo: payment_repository , coupon_repo : CouponUsageRepository):
+        self.payment_repo = payment_repo
+        self.coupon_repo = coupon_repo
 
-    def create_payment(self, db: Session , user_id : int , carts : cart_service ):
+    def create_payment(self, db: Session , user_id : int , carts : cart_service , coupon_code : int ):
         try:
             cart = carts.get_cart_by_user_id(db , user_id)
+            print(user_id)
+            payment_info = self.payment_repo.payment_amount(db, cart.id) 
+            original_amount = payment_info["original_amount"]
+            discount_amount = payment_info["discount_amount"]
+            amount = payment_info["amount"]
+            coupon_id = None
+            if coupon_code:
+                percent , coupon_id = self.coupon_repo.create_coupon_usage(db,coupon_code,user_id)
+                coupon_discount = amount * percent / 100
+                discount_amount += coupon_discount
+                amount -= coupon_discount
 
-            amount = sum(
-                item.course.price
-                for item in cart.cart_courses
-            )
-            return self.repo.create(db , PaymentCreate(
-                user_id = user_id , 
-                cart_id= cart.id ,
-                amount= amount
+            return self.payment_repo.create(db , PaymentCreate(
+                cart_id=cart.id , 
+                user_id = user_id ,
+                coupon_id= coupon_id , 
+                original_amount=original_amount,
+                discount_amount=discount_amount , 
+                amount=amount
             ))
         except Exception as e:
             logger.exception("failed to create payment")
@@ -32,7 +44,7 @@ class PaymentService:
 
     def get_payment(self, db: Session, payment_id: int):
         try:
-            payment = self.repo.get(db, payment_id)
+            payment = self.payment_repo.get(db, payment_id)
             if not payment:
                 raise NotFoundException(entity="payment")
             return payment
@@ -44,7 +56,7 @@ class PaymentService:
 
     def get_payments(self, db: Session):
         try:
-            payments = self.repo.get_all(db)
+            payments = self.payment_repo.get_all(db)
             if not payments:
                 raise NotFoundException(entity="payment")
             return payments
@@ -56,17 +68,17 @@ class PaymentService:
 
     def delete(self, db: Session, payment_id: int):
         try:
-            return self.repo.delete(db, payment_id)
+            return self.payment_repo.delete(db, payment_id)
         except Exception as e:
             logger.exception("failed to delete payment")
             raise InternalServerException(message="failed to delete payment")
 
     def update(self, db: Session, payment_id: int, payment_data: PaymentUpdate):
         try:
-            payment = self.repo.get(db, payment_id)
+            payment = self.payment_repo.get(db, payment_id)
             if not payment:
                 raise NotFoundException(entity="payment")
-            return self.repo.update(db, payment, payment_data)
+            return self.payment_repo.update(db, payment, payment_data)
         except HTTPException:
             raise
         except Exception as e:

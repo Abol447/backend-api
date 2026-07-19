@@ -76,3 +76,8 @@ class Coupon(Base):
         back_populates="coupon",
         cascade="all, delete"
     )
+
+    payments = relationship(
+        "Payment",
+        back_populates= "coupon"
+    )

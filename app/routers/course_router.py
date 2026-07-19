@@ -24,7 +24,7 @@ def create_course(
     banner_file : UploadFile = File(...),
     trailer_file : UploadFile = File(...) ,
     db: Session = Depends(get_db),
-    _ : dict = Depends(require_roles(["teacher"])),
+    # _ : dict = Depends(require_roles(["teacher"])),
     service: CourseService = Depends(get_course_service)
 ):
     return service.create_course(db,course_data,banner_file , trailer_file)

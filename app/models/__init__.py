@@ -1,4 +1,5 @@
 from .user import User
+from .wishlist import Wishlist
 from .role import Role
 from .TeacherProfile import TeacherProfile
 from .StudentProfile import StudentProfile
