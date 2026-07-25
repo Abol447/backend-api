@@ -40,22 +40,15 @@ class PaymentUpdate(BaseModel):
 
 class PaymentOut(BaseModel):
     id: int
-
     user_id: int
     cart_id: int
-
     coupon_id: Optional[int] = None
-
     original_amount: Decimal
     discount_amount: Decimal
     amount: Decimal
-
     status: PaymentStatus
-
     transaction_id: Optional[str] = None
     payment_method: Optional[str] = None
-
     created_at: datetime
-
     class Config:
         from_attributes = True

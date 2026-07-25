@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-
+from app.Schema.user import  UserReviewResponse 
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -28,5 +28,5 @@ class CourseReviewResponse(BaseModel):
     comment: Optional[str]
     created_at: datetime
     updated_at: datetime
-    
+    user : UserReviewResponse
     model_config = ConfigDict(from_attributes=True)

@@ -1,11 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from fastapi import Form
+from datetime import datetime
 from decimal import Decimal
 from app.models.course import CourseLevel , CourseStatus
 from app.Schema.teacher import TeacherOut
-from app.Schema.access import courseAccessCount
-from app.Schema.review import courseRating
+from app.Schema.review import CourseReviewResponse
+from app.Schema.section import SectionForCourse
 class CourseCreate(BaseModel):
     title: str
     description: Optional[str] = None
@@ -113,10 +114,33 @@ class CourseResponse(BaseModel):
     is_free: bool
     status: CourseStatus
     course_hour: int
+    updated_at : datetime 
+    created_at : datetime
     class Config:
         from_attributes = True
 
+class CourseDetailOut(BaseModel):
+    course: CourseResponse
+    teacher_firstname: str
+    teacher_lastname: str
+    rating: float
+    students: int
+    discount: int | None
+    summary : RatingSummary
+    review : list[CourseReviewResponse]
+    section : list[SectionForCourse]
+    model_config = ConfigDict(from_attributes=True)
+ 
 
+
+class RatingSummary(BaseModel):
+    average: float
+    total: int
+    rates: list[RatingItem]
+class RatingItem(BaseModel):
+    star: int
+    count: int
+    percent: int
 
 
    

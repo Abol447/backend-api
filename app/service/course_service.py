@@ -1,8 +1,9 @@
 from app.repositories.base import CRUDBase
 from app.models.course import Course
+from fastapi import HTTPException
 from app.Schema.course import CourseCreate, CourseUpdate
 from app.service.storage.local_storage import LocalStorage 
-from app.exceptions import InternalServerException
+from app.exceptions import InternalServerException , NotFoundException
 from app.repositories.course_repository import CourseRepository
 from app.Schema.course_filter import CourseFilter , CourseListResponse 
 from app.Schema.common.pagination import PaginatedResponse
@@ -78,7 +79,30 @@ class CourseService:
             raise e
 
     def get_course(self, db, course_id: int):
-        return self.repo.get(db, course_id)
+        try :
+            result, reviews , section ,summary =self.repo.get_courses_byId(db, course_id)
+            if result is None : 
+                raise NotFoundException("course")
+            
+            course , firstname, lastname, rating, students, discount  = result
+
+            return {
+                "course": course,
+                "review" : reviews ,
+                "teacher_firstname": firstname,
+                "teacher_lastname": lastname,
+                "rating": float(rating or 0),
+                "students": students,
+                "discount": discount,
+                "section" : section,
+                "summary" : summary
+            }
+            
+        except HTTPException :
+            raise
+        except Exception as e :
+            print(e)
+            raise InternalServerException("cant get course ")
 
     def update_course(self, db, course_id: int, data: CourseUpdate, banner, trailer):
 

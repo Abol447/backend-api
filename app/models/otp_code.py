@@ -1,7 +1,9 @@
 from datetime import datetime
-
+from sqlalchemy.orm import relationship
 from sqlalchemy import (
     Column,
+    Enum,
+    ForeignKey,
     Integer,
     String,
     Boolean,
@@ -9,7 +11,7 @@ from sqlalchemy import (
 )
 
 from app.core.database import Base
-
+from app.Schema.otp import OtpPurpose
 
 class OtpCode(Base):
     __tablename__ = "otp_codes"
@@ -22,7 +24,13 @@ class OtpCode(Base):
 
     phone_number = Column(
         String(15),
-        nullable=False,
+        nullable=True,
+        index=True
+    )
+
+    email = Column(
+        String(100), 
+        nullable= True , 
         index=True
     )
 
@@ -46,4 +54,18 @@ class OtpCode(Base):
     expire_time = Column(
         DateTime,
         nullable=False
+    )
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
+    )
+    purpose = Column(
+        Enum(OtpPurpose),
+        nullable=False
+    )
+
+    user = relationship(
+        "User",
+        back_populates="otp_codes"
     )

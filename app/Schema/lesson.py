@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import Form
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class LessonCreate(BaseModel):
@@ -33,6 +33,13 @@ class LessonCreate(BaseModel):
             duration=duration,
         )
 
+class LessonResponseSection(BaseModel):
+    id: int
+    title: str
+    duration: int
+    is_free: bool
+
+    model_config = ConfigDict(from_attributes=True)
 
 class LessonUpdate(BaseModel):
     title: Optional[str] = None

@@ -7,6 +7,8 @@ class user_login(BaseModel):
 class refreshToken(BaseModel):
     refreshToken : str
 
+class OtpRequest(BaseModel):
+    phone_number: str
 class Pass(BaseModel):
     pre_pass : str | None = None
     new_pass : str

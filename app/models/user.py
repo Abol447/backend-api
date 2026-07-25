@@ -42,6 +42,8 @@ class User(Base):
         unique=True
     )
 
+    phone_verified = Column(Boolean, default=False)
+
     password_hash = Column(
         String(255),
         nullable=True
@@ -101,6 +103,19 @@ class User(Base):
 
     payments = relationship ("Payment" , back_populates= "user")
 
+    email = Column(String(255), unique=True, nullable=True)
+
+    is_email_verified = Column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
+    email_verified_at = Column(
+        DateTime,
+        nullable=True
+    )
+
     wishlists = relationship(
         "Wishlist",
         back_populates="user",
@@ -114,4 +129,9 @@ class User(Base):
     coupon_usages = relationship(
     "CouponUsage",
     back_populates="user"
+    )
+
+    otp_codes =  relationship(
+        "OtpCode" , 
+        back_populates= "user"
     )

@@ -1,8 +1,8 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
-
+from pydantic import BaseModel, ConfigDict
+from app.Schema.lesson import LessonResponseSection
 
 class CourseSectionCreate(BaseModel):
     course_id: int
@@ -15,6 +15,13 @@ class CourseSectionUpdate(BaseModel):
     order_index: Optional[int] = None
 
 
+
+class SectionForCourse(BaseModel):
+    id: int
+    title: str
+    lessons: list[LessonResponseSection]
+
+    model_config = ConfigDict(from_attributes=True)
 class CourseSectionResponse(BaseModel):
     id: int
     course_id: int

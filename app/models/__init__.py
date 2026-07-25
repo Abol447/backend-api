@@ -18,3 +18,4 @@ from .discount import Discount
 from .discount_course import DiscountCourse
 from .coupon import Coupon 
 from .coupon_usage import CouponUsage
+from .course_file import CourseFile

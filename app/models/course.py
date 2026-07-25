@@ -1,5 +1,6 @@
 from sqlalchemy import (
     Column,
+    DateTime,
     Integer,
     String,
     Text,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey
 )
+from datetime import datetime
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -63,6 +65,17 @@ class Course(Base):
 
     is_free = Column(Boolean, default=False)
 
+    created_at = Column(
+        DateTime,
+        default=datetime.now
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=datetime.now,
+        onupdate=datetime.now
+    )
+
     status = Column(
         Enum(CourseStatus),
         default=CourseStatus.draft,
@@ -98,11 +111,11 @@ class Course(Base):
     #     back_populates="course",
     #     cascade="all, delete-orphan"
     # )
-
-    # enrollments = relationship(
-    #     "Enrollment",
-    #     back_populates="course"
-    # )
+    
+    files = relationship(
+        "CourseFile",
+        back_populates= "course"
+    )
 
     cart_items = relationship(
         "CartCourse",

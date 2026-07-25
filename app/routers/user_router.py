@@ -21,7 +21,7 @@ def create_user(user: UserCreate, db: Session = Depends(get_db) ,  _: dict = Dep
     return user_service.create_user(db, user)
 
 
-@router.get("/", response_model=UserOut)
+@router.get("/me", response_model=UserOut)
 def get_user( db: Session = Depends(get_db) , user_data = Depends(get_current_user)):
     return user_service.get_user_by_id(db, user_data["sub"])
 

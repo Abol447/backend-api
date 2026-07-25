@@ -2,7 +2,7 @@ from app.core.database import get_db
 from app.models.course import Course
 from app.repositories.course_repository import CourseRepository 
 from app.service.course_service import CourseService
-from app.Schema.course import CourseCreate , CourseResponse , CourseUpdate 
+from app.Schema.course import CourseCreate , CourseDetailOut , CourseUpdate  , CourseResponse
 from fastapi import APIRouter , Depends , File ,UploadFile
 from sqlalchemy.orm import Session
 from app.Schema.common.pagination import PaginatedResponse
@@ -30,7 +30,7 @@ def create_course(
     return service.create_course(db,course_data,banner_file , trailer_file)
 
 
-@router.put("/id" , response_model= CourseResponse)
+@router.put("/{id}" , response_model= CourseResponse)
 def update_course(
     id : int ,
     course_data :   CourseUpdate = Depends(CourseUpdate.as_form),
@@ -44,13 +44,13 @@ def update_course(
 ):
     return service.update_course(db,id , course_data , banner_file , trailer_file )
 
-@router.get("/id" , response_model=CourseResponse)
+@router.get("/{id}" , response_model=CourseDetailOut)
 def get_course(
     id:int ,
     service: CourseService = Depends(get_course_service) ,    
     db : Session = Depends(get_db)
 ):
-    return service.get_course(db,id)
+    return service.get_course(db,id )
 
 @router.get("", response_model=PaginatedResponse[CourseListResponse])
 def get_courses(

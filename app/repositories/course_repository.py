@@ -4,13 +4,16 @@ from app.models.TeacherProfile import TeacherProfile
 from app.models.course_access import CourseAccess
 from app.models.review import CourseReview
 from app.models.course import Course
+from app.models.user import User
+from app.models.section import CourseSection
 from app.Schema.course import CourseCreate, CourseUpdate
 from app.repositories.base import CRUDBase
+from sqlalchemy.orm import selectinload
 from app.Schema.course_filter import CourseFilter , CourseSort
 from math import ceil
 from app.models.discount import Discount 
 from app.models.discount_course import DiscountCourse
-
+from sqlalchemy import func
 
 class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
     def __init__(self):
@@ -25,7 +28,114 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
 
     }
 
+    def get_courses_byId (
+        self , 
+        db:Session , 
+        id : int
+    ):
+        query = (
+            db.query(
+            Course,
+            TeacherProfile.firstname,
+            TeacherProfile.lastname,
+            func.avg(CourseReview.rating).label("rating"),
+            func.count(CourseAccess.id).label("students"),
+            Discount.percent.label("discount")
+        )
+            .join(
+                TeacherProfile,
+                Course.teacher_id == TeacherProfile.id
+            )
+            .outerjoin(
+                CourseReview,
+                Course.id == CourseReview.course_id
+            )
+            .outerjoin(
+                CourseAccess,
+                Course.id == CourseAccess.course_id
+            )
+            .outerjoin(
+                DiscountCourse ,
+                DiscountCourse.course_id == Course.id 
+            )
+            .outerjoin(
+                Discount , 
+                DiscountCourse.discount_id == Discount.id
+            )
+            .filter(
+                Course.id == id
+            )
+            .group_by(
+                Course.id,
+                TeacherProfile.firstname,
+                TeacherProfile.lastname , 
+                Discount.percent
+            )   
+        )
+        reviews = (
+            db.query(
+                CourseReview
+            )
+             .options(selectinload(CourseReview.user))
+            .filter(CourseReview.course_id == id)
+            .all()
+        )
+        
 
+        sections = (
+            db.query(CourseSection)
+            .options(selectinload(CourseSection.lessons))
+            .filter(CourseSection.course_id == id)
+            .all()
+        )
+        summary = self.get_review_summary(db, id)
+
+        return query.one_or_none(), reviews, sections, summary
+        
+
+    
+
+    def get_review_summary(self, db: Session, course_id: int):
+            average = (
+                db.query(func.avg(CourseReview.rating))
+                .filter(CourseReview.course_id == course_id)
+                .scalar()
+            )
+
+            total = (
+                db.query(func.count(CourseReview.id))
+                .filter(CourseReview.course_id == course_id)
+                .scalar()
+            )
+
+            ratings = (
+                db.query(
+                    CourseReview.rating,
+                    func.count(CourseReview.id)
+                )
+                .filter(CourseReview.course_id == course_id)
+                .group_by(CourseReview.rating)
+                .all()
+            )
+
+            rating_map = {rating: count for rating, count in ratings}
+
+            rates = []
+
+            for star in range(5, 0, -1):
+                count = rating_map.get(star, 0)
+
+                rates.append({
+                    "star": star,
+                    "count": count,
+                    "percent": round((count / total) * 100) if total else 0
+                })
+
+            return {
+                "average": round(float(average or 0), 1),
+                "total": total,
+                "rates": rates,
+            }
     def get_courses(
         self,
         db: Session,
@@ -35,6 +145,7 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
         query = (
             db.query(
             Course,
+            
             TeacherProfile.firstname,
             TeacherProfile.lastname,
             func.avg(CourseReview.rating).label("rating"),

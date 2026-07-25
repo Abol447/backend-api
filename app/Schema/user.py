@@ -1,25 +1,41 @@
-from pydantic import  BaseModel
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 from typing import Optional
 
-class UserOut (BaseModel):
-    id  : int
+
+class UserBase(BaseModel):
+    username: str
     avatar: Optional[str] = None
-    role_id : int | None
-    username :str
-    phone_number : Optional[str] = None
-    created_at : datetime
+    phone_number: Optional[str] = None
+    role_id: Optional[int] = None
+    email: Optional[str] = None
+    is_email_verified: bool = False
+    is_phone_verified: bool = False
 
-class UserCreate (BaseModel) : 
-    avatar : str 
-    role_id : int
-    username :str
-    password : str
-    phone_number : str
 
-class UserUpdate (BaseModel) : 
-    avatar : str | None = None
-    role_id : int | None = None
-    username :str | None = None
-    phone_number : str | None = None
+class UserCreate(UserBase):
+    password: str
 
+
+class UserUpdate(BaseModel):
+    avatar: Optional[str] = None
+    role_id: Optional[int] = None
+    username: Optional[str] = None
+    phone_number: Optional[str] = None
+    password: Optional[str] = None
+    is_phone_verified : Optional[bool] = None
+    email :Optional[str] = None
+    is_email_verified : Optional[bool] = None
+
+class UserOut(UserBase):
+    id: int
+    created_at: datetime
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+class UserReviewResponse(BaseModel):
+    username: str
+
+    model_config = ConfigDict(from_attributes=True)

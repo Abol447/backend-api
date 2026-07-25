@@ -1,16 +1,31 @@
 from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.models.user import User
-from app.Schema.auth import user_login , refreshToken , Pass , reset_password
+from app.Schema.auth import user_login , refreshToken , Pass , reset_password , OtpRequest
 from app.core.security import (
     verify_password,
     create_access_token,
     hash_password
 )
+
 from app.exceptions import NotFoundException
 from datetime import datetime , timedelta
 
 # def logout(db :Session )
+
+
+def otp_req (
+    db : Session , 
+    user_id : int , 
+    data_in : OtpRequest
+):
+    user =  db.query(User).filter(
+        User.id == user_id
+    ).first()
+
+    if user is None : 
+        return  "user not founed"
+
 
 def login(
     db: Session,
@@ -33,7 +48,6 @@ def login(
     token = create_access_token(
         {
             "sub": str(user.id),
-            "username": user.username,
             "role": user.role.name if user.role else None,
             "type": "access"
         }
@@ -41,7 +55,6 @@ def login(
     refresh_token  = create_access_token(
         {
             "sub": str(user.id),
-            "username": user.username,
             "role": user.role.name if user.role else None,
             "type" : "refresh"
         }
