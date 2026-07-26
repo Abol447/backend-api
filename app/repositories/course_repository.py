@@ -214,6 +214,15 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 CourseAccess.user_id == filters.user_id
             )
 
+        if filters.level:
+                    query = query.filter(
+                        Course.course_level == filters.level
+                    )
+        
+                    count_query = count_query.filter(
+                        Course.course_level == filters.level
+                    )
+
         if filters.teacher_id:
             query = query.filter(
                 Course.teacher_id == filters.teacher_id
@@ -223,7 +232,29 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 Course.teacher_id == filters.teacher_id
             )
 
+        if filters.is_free :
+            query = query.filter(
+                Course.is_free == filters.is_free
+            )
+            count_query = count_query.filter(
+                Course.is_free == filters.is_free
+            )
 
+        if filters.min_price :
+                    query = query.filter(
+                        Course.price >= filters.min_price
+                    )
+                    count_query = count_query.filter(
+                        Course.price >= filters.min_price
+                    )
+
+        if filters.max_price :
+                    query = query.filter(
+                        Course.price < filters.max_price
+                    )
+                    count_query = count_query.filter(
+                          Course.price < filters.max_price
+                    )
         
         total_items = count_query.scalar()
 

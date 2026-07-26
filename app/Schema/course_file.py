@@ -5,17 +5,17 @@ from datetime import datetime
 
 class CourseFileCreate(BaseModel):
     course_id: int
-    course_file : Optional[str] = None
+    file_url : Optional[str] = None
 
     @classmethod
     def as_form(
         cls,
         course_id: int = Form(...),
-        course_file : Optional[str] = Form(...)
+        file_url : Optional[str] = Form(None)
     ):
         return cls(
             course_id=course_id,
-            course_file = course_file
+            file_url = file_url
         )
 
 class CourseUpdate(BaseModel) :
