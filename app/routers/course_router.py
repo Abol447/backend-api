@@ -2,7 +2,7 @@ from app.core.database import get_db
 from app.models.course import Course
 from app.repositories.course_repository import CourseRepository 
 from app.service.course_service import CourseService
-from app.Schema.course import CourseCreate , CourseDetailOut , CourseUpdate  , CourseResponse
+from app.Schema.course import CourseCreate , CourseDetailOut , CourseUpdate  , CourseResponse , MyCourseResponse
 from fastapi import APIRouter , Depends , File ,UploadFile
 from sqlalchemy.orm import Session
 from app.Schema.common.pagination import PaginatedResponse
@@ -44,6 +44,16 @@ def update_course(
 ):
     return service.update_course(db,id , course_data , banner_file , trailer_file )
 
+@router.get("/me/courses" , response_model= list[MyCourseResponse])
+def get_my_courses (
+    user :dict = Depends(get_current_user) , 
+    db : Session = Depends(get_db) , 
+    service : CourseService = Depends(get_course_service)
+):
+    return service.get_my_course(db , user["sub"])
+
+
+
 @router.get("/{id}" , response_model=CourseDetailOut)
 def get_course(
     id:int ,
@@ -59,6 +69,7 @@ def get_courses(
     db: Session = Depends(get_db)
 ):
     return service.get_courses(db, filters)
+
 
 
 @router.delete("/id" , response_model=CourseResponse)
@@ -78,6 +89,8 @@ def get_teacher_courses (
     db : Session = Depends(get_db)
 ):
     return service.get_by_teacher_id(db,id)
+
+
 
 @router.get("/category/category_id" , response_model= list[CourseResponse])
 def get_teacher_courses (

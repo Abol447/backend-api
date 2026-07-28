@@ -95,6 +95,16 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
 
     
 
+    def get_my_course (self , db :Session , user_id  ):
+          query = db.query(Course).join(
+                CourseAccess,
+                Course.id == CourseAccess.course_id
+          ).filter(
+                CourseAccess.user_id == user_id
+          ).options(selectinload(Course.teacher))
+
+          return query
+
     def get_review_summary(self, db: Session, course_id: int):
             average = (
                 db.query(func.avg(CourseReview.rating))

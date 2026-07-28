@@ -24,6 +24,15 @@ def create_wishlist(
 ):
     return service.create_wishlist(db, course_id, user["sub"])
 
+@router.get("/me", response_model=list[WishlistResponse])
+def get_wishlists_by_user(
+    user : dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    service: WishlistService = Depends(get_wishlist_service),
+):
+    return service.get_wishlists_by_user(db, user["sub"])
+
+
 
 @router.get("/{wishlist_id}", response_model=WishlistResponse)
 def get_wishlist(
@@ -33,14 +42,6 @@ def get_wishlist(
 ):
     return service.get_wishlist(db, wishlist_id)
 
-
-@router.get("/user/{user_id}", response_model=list[WishlistResponse])
-def get_wishlists_by_user(
-    user : dict = Depends(get_current_user),
-    db: Session = Depends(get_db),
-    service: WishlistService = Depends(get_wishlist_service),
-):
-    return service.get_wishlists_by_user(db, user["sub"])
 
 
 @router.put("/{wishlist_id}", response_model=WishlistResponse)

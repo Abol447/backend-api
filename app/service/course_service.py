@@ -78,6 +78,14 @@ class CourseService:
             traceback.print_exc()
             raise e
 
+    def get_my_course (self , db , user_id : int) :
+        try : 
+            print(user_id)
+            return self.repo.get_my_course(db , user_id)
+        except Exception as e :
+            print(e)
+            raise InternalServerException("cant get my courses")
+    
     def get_course(self, db, course_id: int):
         try :
             result, reviews , section ,summary =self.repo.get_courses_byId(db, course_id)

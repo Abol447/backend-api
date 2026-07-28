@@ -70,6 +70,12 @@ class Course(Base):
         default=datetime.now
     )
 
+    slug = Column(
+        String(255),
+        nullable=False,
+        index=True
+    )
+
     updated_at = Column(
         DateTime,
         default=datetime.now,
@@ -105,6 +111,8 @@ class Course(Base):
         back_populates="course",
         cascade="all, delete-orphan"
     )
+
+   
 
     # goals = relationship(
     #     "CourseGoal",

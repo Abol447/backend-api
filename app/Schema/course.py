@@ -137,6 +137,19 @@ class RatingSummary(BaseModel):
     average: float
     total: int
     rates: list[RatingItem]
+
+class MyCourseResponse(BaseModel) : 
+    course_hour: int = 0
+    id : int
+    price: Decimal = Decimal("0")
+    is_free: bool = False
+    banner : Optional[str] = None
+    title: str
+    slug : str
+    course_level: str
+    teacher : TeacherOut
+    model_config = ConfigDict(from_attributes=True)
+
 class RatingItem(BaseModel):
     star: int
     count: int

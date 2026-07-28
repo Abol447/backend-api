@@ -86,7 +86,6 @@ def refresh_token(token: refreshToken):
     access_token = create_access_token(
         {
             "sub": payload["sub"],
-            "username": payload["username"],
             "role": payload["role"],
             "type": "access"
         }
