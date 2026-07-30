@@ -5,18 +5,19 @@ from app.repositories.base import CRUDBase
 from app.exceptions import InternalServerException, NotFoundException
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
+from app.repositories.wishList_repository import WishListRepo
 
 logger = logging.getLogger(__name__)
 
 
 class WishlistService:
 
-    def __init__(self, repo: CRUDBase[Wishlist, WishlistCreate, WishlistUpdate]):
+    def __init__(self, repo: WishListRepo ):
         self.repo = repo
 
     def create_wishlist(self, db: Session, course_id: int, user_id: int):
         try:
-            return self.repo.create(
+            return self.repo.creat_whishLlist(
                 db,
                 WishlistCreate(course_id=course_id, user_id=user_id)
             )

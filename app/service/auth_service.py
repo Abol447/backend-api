@@ -8,7 +8,7 @@ from app.core.security import (
     hash_password
 )
 
-from app.exceptions import NotFoundException
+from app.exceptions import NotFoundException  , UnauthorizedException
 from datetime import datetime , timedelta
 
 # def logout(db :Session )
@@ -74,6 +74,9 @@ def login(
     }
 
 def refresh_token(token: refreshToken):
+
+    if token.refreshToken is None :
+        raise UnauthorizedException("token is null")
 
     payload = decode_token(token.refreshToken)
 

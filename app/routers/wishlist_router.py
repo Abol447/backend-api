@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.dependencies.auth import get_current_user
 from app.core.database import get_db  
-from app.repositories.base import CRUDBase
+from app.repositories.wishList_repository import WishListRepo
 from app.models.wishlist import Wishlist
 from app.Schema.wishlist import WishlistCreate, WishlistUpdate, WishlistResponse
 from app.service.whishlist_service import WishlistService
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/wishlists", tags=["Wishlists"])
 
 
 def get_wishlist_service() -> WishlistService:
-    repo = CRUDBase(Wishlist)
+    repo = WishListRepo()
     return WishlistService(repo)
 
 
@@ -54,7 +54,7 @@ def update_wishlist(
     return service.update(db, wishlist_id, wishlist_data)
 
 
-@router.delete("/{wishlist_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/", status_code=status.HTTP_204_NO_CONTENT)
 def delete_wishlist(
     wishlist_id: int,
     db: Session = Depends(get_db),
