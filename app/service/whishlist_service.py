@@ -42,8 +42,8 @@ class WishlistService:
     def get_wishlists_by_user(self, db: Session, user_id: int):
         try:
             wishlists = self.repo.filter_by(db, user_id = user_id)  
-            if not wishlists:
-                raise NotFoundException(entity="wishlist")
+            # if not wishlists:
+            #     raise NotFoundException(entity="wishlist")
             return wishlists
         except HTTPException:
             raise
@@ -53,6 +53,7 @@ class WishlistService:
 
     def delete(self, db: Session, wishlist_id: int):
         try:
+            print(wishlist_id)
             wishlist = self.repo.get(db, wishlist_id)
             if not wishlist:
                 raise NotFoundException(entity="wishlist")

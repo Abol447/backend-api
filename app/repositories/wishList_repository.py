@@ -20,7 +20,7 @@ class WishListRepo(CRUDBase[Wishlist , WishlistCreate , WishlistUpdate]) :
             if whish : 
                 raise BadRequestException("this course is already in course wishList")
 
-            self.create(db , wishData)
+            return self.create(db , wishData)
         except Exception as e :
             print (e)
             raise InternalServerException("cant add the course to the wishlist")
