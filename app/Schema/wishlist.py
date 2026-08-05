@@ -1,6 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
-
+from app.Schema.course import CourseResponse
 
 class WishlistResponse(BaseModel):
     id: int
@@ -12,6 +12,8 @@ class WishlistResponse(BaseModel):
         from_attributes=True
     )
 
+class wishlistcourseResponse(WishlistResponse):
+     course : CourseResponse
 class WishlistUpdate(BaseModel):
     course_id: int | None = None
 

@@ -1,6 +1,6 @@
-from pydantic import BaseModel
-from datetime import date
-
+from pydantic import BaseModel , ConfigDict
+from datetime import date 
+from app.Schema.user import UserOut
 class TeacherCreate(BaseModel):
     firstname: str 
     user_id: int
@@ -14,6 +14,8 @@ class TeacherUpdate(BaseModel):
     bio : str | None = None
     education : str | None = None
 
+
+
 class TeacherOut(BaseModel):
     id: int
     user_id: int
@@ -23,3 +25,11 @@ class TeacherOut(BaseModel):
     national_code: str | None = None
     bio: str | None = None
     education: str | None = None
+    user : UserOut
+    model_config = ConfigDict(from_attributes=True)
+
+class TeacherDetail(BaseModel):
+    teacher : TeacherOut  
+    rating : float  
+    course_count :int
+    student_count : int

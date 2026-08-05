@@ -4,7 +4,7 @@ from app.dependencies.auth import get_current_user
 from app.core.database import get_db  
 from app.repositories.wishList_repository import WishListRepo
 from app.models.wishlist import Wishlist
-from app.Schema.wishlist import WishlistCreate, WishlistUpdate, WishlistResponse
+from app.Schema.wishlist import WishlistCreate, WishlistUpdate, WishlistResponse ,  wishlistcourseResponse
 from app.service.whishlist_service import WishlistService
 
 router = APIRouter(prefix="/wishlists", tags=["Wishlists"])
@@ -42,7 +42,14 @@ def get_wishlist(
 ):
     return service.get_wishlist(db, wishlist_id)
 
-
+@router.get("/me/courses" , response_model= list[wishlistcourseResponse])
+def get_wishlist_course(
+    db : Session = Depends(get_db) , 
+    user : dict = Depends(get_current_user),
+    service : WishlistService = Depends(get_wishlist_service)
+):
+    return service.get_wishlist_course(db , user["sub"])
+    
 
 @router.put("/{wishlist_id}", response_model=WishlistResponse)
 def update_wishlist(

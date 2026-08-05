@@ -4,7 +4,7 @@ from fastapi import Form
 from datetime import datetime
 from decimal import Decimal
 from app.models.course import CourseLevel , CourseStatus
-from app.Schema.teacher import TeacherOut
+from app.Schema.teacher import TeacherOut , TeacherDetail
 from app.Schema.review import CourseReviewResponse
 from app.Schema.section import SectionForCourse
 class CourseCreate(BaseModel):
@@ -128,6 +128,7 @@ class CourseDetailOut(BaseModel):
     discount: int | None
     summary : RatingSummary
     review : list[CourseReviewResponse]
+    teacher_detail : TeacherDetail
     section : list[SectionForCourse]
     model_config = ConfigDict(from_attributes=True)
  

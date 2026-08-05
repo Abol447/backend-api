@@ -88,7 +88,8 @@ class CourseService:
     
     def get_course(self, db, course_id: int):
         try :
-            result, reviews , section ,summary =self.repo.get_courses_byId(db, course_id)
+            result, reviews , section ,summary , teacher_detail =self.repo.get_courses_byId(db, course_id)
+            
             if result is None : 
                 raise NotFoundException("course")
             
@@ -103,7 +104,8 @@ class CourseService:
                 "students": students,
                 "discount": discount,
                 "section" : section,
-                "summary" : summary
+                "summary" : summary , 
+                "teacher_detail" : teacher_detail
             }
             
         except HTTPException :

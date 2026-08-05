@@ -64,6 +64,13 @@ class WishlistService:
             logger.exception("failed to delete wishlist")
             raise InternalServerException(message="failed to delete wishlist")
 
+    def get_wishlist_course(self , db , user_id ):
+        try :
+            return self.repo.filter_by(db , user_id = user_id)
+        except Exception as e : 
+            print(e)
+            raise InternalServerException("failed to get wishlist courses")
+
     def update(self, db: Session, wishlist_id: int, wishlist_data: WishlistUpdate):
         try:
             wishlist = self.repo.get(db, wishlist_id)

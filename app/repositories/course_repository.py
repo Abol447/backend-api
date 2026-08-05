@@ -6,14 +6,15 @@ from app.models.review import CourseReview
 from app.models.course import Course
 from app.models.user import User
 from app.models.section import CourseSection
-from app.Schema.course import CourseCreate, CourseUpdate
+from app.Schema.course import CourseCreate, CourseUpdate , TeacherDetail , TeacherOut
 from app.repositories.base import CRUDBase
 from sqlalchemy.orm import selectinload
 from app.Schema.course_filter import CourseFilter , CourseSort
 from math import ceil
 from app.models.discount import Discount 
 from app.models.discount_course import DiscountCourse
-from sqlalchemy import func
+from sqlalchemy.sql import func
+
 
 class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
     def __init__(self):
@@ -76,7 +77,7 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
             db.query(
                 CourseReview
             )
-             .options(selectinload(CourseReview.user))
+            .options(selectinload(CourseReview.user))
             .filter(CourseReview.course_id == id)
             .all()
         )
@@ -90,10 +91,51 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
         )
         summary = self.get_review_summary(db, id)
 
-        return query.one_or_none(), reviews, sections, summary
+        teacher_id = db.query(Course.teacher_id).filter(Course.id == id).scalar()
+
+        teacher_data = self.get_teacher_detail(db, teacher_id)
+        
+        teacher_detail = None
+        if teacher_data:
+            teacher_profile, rating, course_count, student_count = teacher_data
+
+            teacher_detail = TeacherDetail(
+                teacher=TeacherOut.model_validate(teacher_profile),
+                rating=float(rating or 0),
+                course_count=course_count,
+                student_count=student_count,
+            )
+        return query.one_or_none(), reviews, sections, summary ,teacher_detail
         
 
-    
+    def get_teacher_detail(self , db :Session , teacher_id : int):
+        query = (
+                db.query(
+                    TeacherProfile,
+                    func.avg(CourseReview.rating).label("rating"),
+                    func.count(func.distinct(Course.id)).label("course_count"),
+                    func.count(func.distinct(CourseAccess.id)).label("student_count"),
+                )
+                .join(
+                    Course,
+                    Course.teacher_id == TeacherProfile.id
+                )
+                .outerjoin(
+                    CourseReview,
+                    CourseReview.course_id == Course.id
+                )
+                .outerjoin(
+                    CourseAccess,
+                    CourseAccess.course_id == Course.id
+                )
+                .filter(
+                    TeacherProfile.id == teacher_id
+                )
+                .group_by(
+                    TeacherProfile.id
+                )
+        )
+        return query.one_or_none()
 
     def get_my_course (self , db :Session , user_id  ):
           query = db.query(Course).join(
@@ -155,7 +197,6 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
         query = (
             db.query(
             Course,
-            
             TeacherProfile.firstname,
             TeacherProfile.lastname,
             func.avg(CourseReview.rating).label("rating"),
