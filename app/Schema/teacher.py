@@ -7,12 +7,12 @@ class TeacherCreate(BaseModel):
     lastname: str
 
 class TeacherUpdate(BaseModel):
-    firstname : str
-    lastname : str
-    birth_date : date | None = None
-    national_code : str | None = None
-    bio : str | None = None
-    education : str | None = None
+    firstname: str | None = None
+    lastname: str | None = None
+    birth_date: date | None = None
+    national_code: str | None = None
+    bio: str | None = None
+    education: str | None = None
 
 
 

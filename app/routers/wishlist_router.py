@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.dependencies.auth import get_current_user
+from app.dependencies.auth import get_current_user , get_current_user_optional
 from app.core.database import get_db  
 from app.repositories.wishList_repository import WishListRepo
 from app.models.wishlist import Wishlist
@@ -26,7 +26,7 @@ def create_wishlist(
 
 @router.get("/me", response_model=list[WishlistResponse])
 def get_wishlists_by_user(
-    user : dict = Depends(get_current_user),
+    user : dict = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
     service: WishlistService = Depends(get_wishlist_service),
 ):

@@ -6,6 +6,7 @@ security = HTTPBearer()
 
 
 
+optional_security = HTTPBearer(auto_error=False)
 
 
 
@@ -30,6 +31,23 @@ def get_current_user(
 
     return payload
 
+def get_current_user_optional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security)
+):
+    if credentials is None:
+        return None
+
+    token = credentials.credentials
+
+    payload = decode_token(token)
+
+    if payload is None:
+        return None
+
+    if payload.get("type") != "access":
+        return None
+
+    return payload
 def require_roles(*roles):
     def checker(
         current_user=Depends(get_current_user)
