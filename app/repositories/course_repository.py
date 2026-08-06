@@ -331,3 +331,18 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
 
 
         return items, total_items
+
+
+
+    # def have_access (self , db:Session , course_id : int ,  user_id : int) : 
+    #       query = db.query(Course).join(
+    #             CourseAccess ,
+    #             CourseAccess.course_id == Course.id
+    #       ).filter(
+    #             CourseAccess.user_id ==  user_id , 
+    #             Course.id == course_id
+    #       ).all()
+
+    #       if len(query) == 0 :
+    #             return False
+    #       return True

@@ -1,7 +1,7 @@
 from app.models.cart_course import CartCourse 
 from app.Schema.cart_course import  CartCourseCreate , cart_item , CartCourseUpdate
 from app.repositories.base import CRUDBase
-from app.exceptions import InternalServerException , NotFoundException
+from app.exceptions import InternalServerException , NotFoundException , BadRequestException
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from app.service.cart_service import cart_service 
@@ -13,12 +13,20 @@ class CartCourseService :
     def create_cart_course (self , db : Session , course_id :  cart_item , user_id : int , cart_service : cart_service):
         try : 
             cart_id  = cart_service.get_cart_by_user_id(db , user_id).id
+            cart_item = self.repo.filter_by(db,
+                cart_id = cart_id ,
+                course_id = course_id.course_id
+            )
+            if cart_item : 
+                raise BadRequestException("course is already in cart")
             cart_course_data = CartCourseCreate(
                 course_id= course_id.course_id ,
                 cart_id= cart_id
 
             )
             return self.repo.create(db , cart_course_data)
+        except HTTPException :
+            raise
         except Exception as e :
             print (e) 
             raise InternalServerException(

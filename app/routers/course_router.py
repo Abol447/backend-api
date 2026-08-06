@@ -1,4 +1,5 @@
 from app.core.database import get_db
+from app.dependencies.auth import get_current_user_optional
 from app.models.course import Course
 from app.repositories.course_repository import CourseRepository 
 from app.service.course_service import CourseService
@@ -99,3 +100,15 @@ def get_teacher_courses (
     db : Session = Depends(get_db)
 ):
     return service.get_by_teacher_id(db,category_id)
+
+
+@router.get("/{course_id}/access" , response_model=bool)
+def have_access (
+    course_id : int ,
+    db :Session = Depends(get_db) , 
+    service : CourseService = Depends(get_course_service),
+    user : dict = Depends(get_current_user_optional)
+):
+    if user is None:
+        return False
+    return service.have_access (db ,  course_id,int(user["sub"])  )

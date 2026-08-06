@@ -31,7 +31,16 @@ class CourseService:
         data.trailer_url = trailer_url
         return self.repo.create(db, data)
 
-  
+    def have_access (self , db  , user_id : int , course_id : int) : 
+        try : 
+            access =self.repo.filter_by(db , course_id = course_id , user_id = user_id)
+            if access is None :
+                return False
+            return True
+        except Exception as e : 
+            print(e)
+            raise InternalServerException("failed to check access")
+
 
 
     def get_courses(self, db, filter_params: CourseFilter):

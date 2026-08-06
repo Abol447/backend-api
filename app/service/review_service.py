@@ -1,5 +1,7 @@
 from fastapi import HTTPException
-from app.service.accsess_service import AccessService
+from app.Schema.access import CourseAccessCreate, CourseAccessUpdate
+from app.models.course_access import CourseAccess
+from app.service.course_service import CourseService
 from app.Schema.review import CourseReviewCreate, CourseReviewUpdate
 from app.models.review import CourseReview
 from app.repositories.base import CRUDBase
@@ -13,13 +15,17 @@ from app.exceptions import (
 class CourseReviewService:
     def __init__(
         self,
-        repo: CRUDBase[CourseReview, CourseReviewCreate, CourseReviewUpdate]
+        repo: CRUDBase[CourseReview, CourseReviewCreate, CourseReviewUpdate] ,
+        
     ):
         self.repo = repo
+      
 
-    def create_review(self, db, data: CourseReviewCreate , user_id :int , access_service :AccessService)  :
+    def create_review(self, db, data: CourseReviewCreate , user_id :int , course_service :CourseService)  :
         try:
-            if  access_service.have_access(db , user_id , data.course_id):
+            if  course_service.have_access(db , user_id , data.course_id):
+                if len(self.repo.filter_by(db ,  user_id = user_id , course_id = data.course_id)) > 0 :
+                    raise ForbiddenException("you have already commit a riview for this course")
                 data.user_id = user_id
                 return self.repo.create(db, data) 
             raise ForbiddenException("you dont have access to this course ")

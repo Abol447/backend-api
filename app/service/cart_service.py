@@ -70,6 +70,7 @@ class cart_service :
     
     def get_cart_by_user_id (self , db : Session , user_id : int) :
         try : 
+            print(user_id)
             cart = self.repo.filter_by(db , user_id = user_id)
             if not cart :
                 raise NotFoundException(

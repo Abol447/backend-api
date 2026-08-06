@@ -11,7 +11,7 @@ from app.service.cart_service import cart_service
 
 
 router = APIRouter (
-    prefix= "/cart_course",
+    prefix= "/cart-course",
     tags= ["cart_course"]
 )
 def get_cart_course_service () :
