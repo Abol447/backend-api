@@ -8,12 +8,16 @@ from app.repositories.course_repository import CourseRepository
 from app.Schema.course_filter import CourseFilter , CourseListResponse 
 from app.Schema.common.pagination import PaginatedResponse
 from math import ceil
+from app.models.course_access import CourseAccess
+from app.Schema.access import CourseAccessCreate , CourseAccessUpdate
 class CourseService:
     def __init__(
         self,
-        repo: CourseRepository
+        repo: CourseRepository,
+        access_repo : CRUDBase[CourseAccess , CourseAccessCreate ,CourseAccessUpdate]
     ):
-        self.repo = repo
+        self.repo = repo 
+        self.access_repo = access_repo
     
     
     def create_course(self, db, data: CourseCreate , banner , trailer):
@@ -31,12 +35,10 @@ class CourseService:
         data.trailer_url = trailer_url
         return self.repo.create(db, data)
 
-    def have_access (self , db  , user_id : int , course_id : int) : 
+    def have_access (self , db ,course_id : int , user_id : int  ) : 
         try : 
-            access =self.repo.filter_by(db , course_id = course_id , user_id = user_id)
-            if access is None :
-                return False
-            return True
+            access =self.access_repo.filter_by(db , course_id = course_id , user_id = user_id)
+            return len(access) > 0
         except Exception as e : 
             print(e)
             raise InternalServerException("failed to check access")

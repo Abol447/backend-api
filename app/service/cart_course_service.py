@@ -77,7 +77,7 @@ class CartCourseService :
     def delete_cart_course (self , db : Session , cart_course_id : int):
         try :
             cart_course = self.get_cart_course(db , cart_course_id)
-            return self.repo.delete(db , cart_course)
+            return self.repo.delete(db , cart_course.id)
         except HTTPException:
             raise
         except Exception as e :

@@ -72,16 +72,16 @@ class AccessService :
                 message= "failed to delete access"
             )
         
-    def have_access(
-        self,
-        db: Session,
-        user_id: int,
-        course_id: int
-    ):
-        access = self.repo.filter_by(
-            db,
-            user_id=user_id,
-            course_id=course_id
-        )
+    # def have_access(
+    #     self,
+    #     db: Session,
+    #     user_id: int,
+    #     course_id: int
+    # ):
+    #     access = self.repo.filter_by(
+    #         db,
+    #         user_id=user_id,
+    #         course_id=course_id
+    #     )
 
-        return len(access) > 0
+    #     return len(access) > 0

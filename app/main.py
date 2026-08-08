@@ -24,6 +24,7 @@ from app.routers.discount_router import router as discount_router
 from app.routers.discount_course_router import router as discount_course_router
 from app.routers.coupon_router import router as coupon_router
 from app.routers.CourseFile_router import router as course_file_router
+from app.routers.cart_router import router as cart_router
 
 print("course_router imported")
 from fastapi.middleware.cors import CORSMiddleware
@@ -64,3 +65,4 @@ app.include_router(discount_router)
 app.include_router(discount_course_router)
 app.include_router(coupon_router)
 app.include_router(course_file_router)
+app.include_router(cart_router)

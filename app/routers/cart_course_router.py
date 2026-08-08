@@ -8,7 +8,8 @@ from app.service.cart_course_service import CartCourseService
 from app.dependencies.auth import get_current_user
 from app.models.cart import Cart
 from app.service.cart_service import cart_service
-
+from app.repositories.CouponUsage_repository import CouponUsageRepository
+from app.repositories.CartRepository import CartRepository
 
 router = APIRouter (
     prefix= "/cart-course",
@@ -19,8 +20,13 @@ def get_cart_course_service () :
     return CartCourseService(repo)
 
 def get_cart_service():
-    repo = CRUDBase(Cart)
-    return cart_service(repo)
+    cart_repo = CartRepository()
+    coupon_repo = CouponUsageRepository()
+
+    return cart_service(
+        cart_repo,
+        coupon_repo
+    )
 
 @router.post("/" , response_model= CartCourseResponse)
 def creat_cart_course (

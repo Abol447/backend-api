@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.Schema.common.pagination import PaginatedResponse
 from app.dependencies.auth import get_current_user , require_roles
 from app.Schema.course_filter import CourseListResponse , CourseFilter
-
+from app.models.course_access import CourseAccess
+from app.repositories.base import CRUDBase
 router = APIRouter(
     prefix= "/course" , 
     tags=["course"]
@@ -17,7 +18,8 @@ router = APIRouter(
 
 def get_course_service():
     repo = CourseRepository()
-    return CourseService(repo)
+    access_repo = CRUDBase(CourseAccess)
+    return CourseService(repo , access_repo=access_repo)
 
 @router.post("/", response_model=CourseResponse)
 def create_course(
