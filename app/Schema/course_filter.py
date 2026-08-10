@@ -49,5 +49,6 @@ class CourseListResponse(BaseModel):
     teacher_name: str
     rating: float
     students: int
+    slug :str
     price: Decimal
     discount : Optional[Decimal] = None

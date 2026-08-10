@@ -57,6 +57,7 @@ class CourseService:
                         id=course.id,
                         course_hour=course.course_hour,
                         course_level=course.course_level,
+                        slug=course.slug,
                         title=course.title,
                         banner=course.banner,
                         teacher_name=f"{firstname} {lastname}",

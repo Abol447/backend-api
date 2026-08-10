@@ -1,9 +1,11 @@
 from sqlalchemy.orm import Session
 from app.models.user import User
 from app.models.role import Role
+from app.Schema.user import UserProfileUpdate
 from datetime import datetime
+from app.service.storage.local_storage import LocalStorage
 from app.core.security import  hash_password , verify_password
-
+from app.models.StudentProfile import StudentProfile
 def create_user(db: Session, user_data):
     student_role = (
     db.query(Role)
@@ -24,24 +26,23 @@ def create_user(db: Session, user_data):
     return new_user
 
 
-def update_user(db: Session, user_data, user_id):
+def update_user(db: Session, user_data : UserProfileUpdate, user_id):
     db_user = db.query(User).filter(User.id == user_id).first()
-
-    if db_user is None:
+    db_student = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+    if (db_user and db_student) is None:
         return None
 
     if user_data.avatar is not None:
-        db_user.avatar = user_data.avatar
-
-    if user_data.role_id is not None:
-        db_user.role_id = user_data.role_id
+        storage = LocalStorage()
+        db_user.avatar = storage.save(user_data.avatar , "uploads")
 
     if user_data.username is not None:
         db_user.username = user_data.username
-
-    if user_data.phone_number is not None:
-        db_user.phone_number = user_data.phone_number    
-
+    if user_data.name is not None :
+        db_student.name = user_data.name
+    if user_data.last_name is not None :
+        db_student.last_name = user_data.last_name
+    
     db.commit()
     db.refresh(db_user)
     return db_user

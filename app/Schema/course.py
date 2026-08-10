@@ -109,6 +109,7 @@ class CourseResponse(BaseModel):
     course_level: CourseLevel
     prerequisites: Optional[str]
     price: Decimal
+    slug:str
     banner: Optional[str]
     trailer_url: Optional[str]
     is_free: bool
@@ -157,4 +158,3 @@ class RatingItem(BaseModel):
     percent: int
 
 
-   

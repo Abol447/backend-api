@@ -1,7 +1,8 @@
 from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 from typing import Optional
-
+from app.Schema.student import StudentOut
+from fastapi import Form, UploadFile, File
 
 class UserBase(BaseModel):
     username: str
@@ -29,11 +30,34 @@ class UserUpdate(BaseModel):
 
 class UserOut(UserBase):
     id: int
+    student_profile:StudentOut
     created_at: datetime
 
     model_config = ConfigDict(
         from_attributes=True
     )
+
+
+class UserProfileUpdate(BaseModel):
+    username: str
+    name: str | None = None
+    last_name: str | None = None
+    avatar: UploadFile | None = None
+
+    @classmethod
+    def as_form(
+        cls,
+        username: str = Form(...),
+        name: str | None = Form(None),
+        last_name: str | None = Form(None),
+        avatar: UploadFile | None = File(None),
+    ):
+        return cls(
+            username=username,
+            name=name,
+            last_name=last_name,
+            avatar=avatar,
+        )
 
 class UserReviewResponse(BaseModel):
     username: str

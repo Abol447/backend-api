@@ -1,6 +1,7 @@
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models.TeacherProfile import TeacherProfile
+from sqlalchemy import or_
 from app.models.course_access import CourseAccess
 from app.models.review import CourseReview
 from app.models.course import Course
@@ -11,6 +12,7 @@ from app.repositories.base import CRUDBase
 from sqlalchemy.orm import selectinload
 from app.Schema.course_filter import CourseFilter , CourseSort
 from math import ceil
+from app.models.category import Category
 from app.models.discount import Discount 
 from app.models.discount_course import DiscountCourse
 from sqlalchemy.sql import func
@@ -188,6 +190,7 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
                 "total": total,
                 "rates": rates,
             }
+
     def get_courses(
         self,
         db: Session,
@@ -248,12 +251,17 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
 
 
         if filters.category_id:
+            category_ids = self.get_category_children(
+                db,
+                filters.category_id
+            )
+
             query = query.filter(
-                Course.category_id == filters.category_id
+                Course.category_id.in_(category_ids)
             )
 
             count_query = count_query.filter(
-                Course.category_id == filters.category_id
+                Course.category_id.in_(category_ids)
             )
 
         if filters.user_id:
@@ -346,3 +354,13 @@ class CourseRepository(CRUDBase[Course , CourseCreate , CourseUpdate]):
     #       if len(query) == 0 :
     #             return False
     #       return True
+    def get_category_children(self,db, category_id):
+        categories = [category_id]
+
+        children = db.query(Category.id).filter(
+            Category.parent_id == category_id
+        ).all()
+
+        categories.extend([c.id for c in children])
+
+        return categories

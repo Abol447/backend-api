@@ -19,6 +19,7 @@ class CourseSectionUpdate(BaseModel):
 class SectionForCourse(BaseModel):
     id: int
     title: str
+    order_index: int
     lessons: list[LessonResponseSection]
 
     model_config = ConfigDict(from_attributes=True)

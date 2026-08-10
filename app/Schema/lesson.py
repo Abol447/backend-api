@@ -37,6 +37,7 @@ class LessonResponseSection(BaseModel):
     id: int
     title: str
     duration: int
+    order_index: int
     is_free: bool
 
     model_config = ConfigDict(from_attributes=True)

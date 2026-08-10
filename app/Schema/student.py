@@ -15,8 +15,8 @@ class StudentUpdate(BaseModel):
 class StudentOut(BaseModel):
     id: int
     user_id: int
-    name: str
-    last_name: str
+    name: str | None = None
+    last_name: str | None = None
     birthday : datetime | None = None
     created_at : datetime
 

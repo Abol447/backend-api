@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
-from app.Schema.user import UserCreate, UserOut , UserUpdate
+from app.Schema.user import UserCreate, UserOut , UserProfileUpdate , UserUpdate
 from app.service import user_service
 from app.dependencies.auth import require_roles ,get_current_user
 
@@ -27,7 +27,7 @@ def get_user( db: Session = Depends(get_db) , user_data = Depends(get_current_us
 
 
 @router.patch("/", response_model=UserOut)
-def update_user( user: UserUpdate, db: Session = Depends(get_db) , user_data = Depends(get_current_user)):
+def update_user( user: UserProfileUpdate = Depends(UserProfileUpdate.as_form), db: Session = Depends(get_db) , user_data = Depends(get_current_user)):
     updated = user_service.update_user(db, user, user_data["sub"])
     if not updated:
         raise HTTPException(status_code=404, detail="User not found")
