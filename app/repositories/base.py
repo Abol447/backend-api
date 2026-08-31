@@ -36,13 +36,15 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     # -------------------------
     # CREATE
     # -------------------------
-    def create(self, db: Session, obj_in: CreateSchemaType) -> ModelType:
+    def create(self, db: Session, obj_in: CreateSchemaType , auto_commit : bool = True) -> ModelType:
         db_obj = self.model(**obj_in.model_dump())
 
         db.add(db_obj)
-        db.commit()
-        db.refresh(db_obj)
-
+        if auto_commit : 
+            db.commit()
+            db.refresh(db_obj)
+        else : 
+            db.flush()
         return db_obj
 
     # -------------------------

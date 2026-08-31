@@ -30,8 +30,9 @@ class UserUpdate(BaseModel):
 
 class UserOut(UserBase):
     id: int
-    student_profile:StudentOut
+    student_profile:StudentOut | None
     created_at: datetime
+    
 
     model_config = ConfigDict(
         from_attributes=True
@@ -43,13 +44,14 @@ class UserProfileUpdate(BaseModel):
     name: str | None = None
     last_name: str | None = None
     avatar: UploadFile | None = None
-
+    email : str | None = None
     @classmethod
     def as_form(
         cls,
         username: str = Form(...),
         name: str | None = Form(None),
         last_name: str | None = Form(None),
+        email : str | None = Form(None),
         avatar: UploadFile | None = File(None),
     ):
         return cls(
@@ -57,6 +59,7 @@ class UserProfileUpdate(BaseModel):
             name=name,
             last_name=last_name,
             avatar=avatar,
+            email = email
         )
 
 class UserReviewResponse(BaseModel):

@@ -1,38 +1,42 @@
-from app.core.database import get_db 
+from app.core.database import get_db
 from sqlalchemy.orm import Session
-from app.dependencies.auth import get_current_user , require_roles
+from app.dependencies.auth import get_current_user, require_roles
 from app.service.teacher_service import teacherService
 from app.models.TeacherProfile import TeacherProfile
-from app.Schema.teacher import TeacherCreate, TeacherOut, TeacherUpdate
+from app.Schema.teacher import (
+    TeacherCreate,
+    TeacherOut,
+    TeacherUpdate,
+    teacher_register,
+)
 from app.repositories.base import CRUDBase
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.routers.student_router import get_student_service
+
+router = APIRouter(prefix="/teachers", tags=["Teachers"])
 
 
-
-router = APIRouter(
-    prefix="/teachers",
-    tags=["Teachers"]
-)
 def get_teacher_service():
     repo = CRUDBase(TeacherProfile)
-    return teacherService(repo)
+    student_service = get_student_service()
+    return teacherService(repo, student_service=student_service)
 
 
 @router.post("/", response_model=TeacherOut, status_code=status.HTTP_201_CREATED)
 def create_teacher(
-    teacher_data: TeacherCreate,
-    _: dict = Depends(require_roles("admin")),
+    teacher_data: teacher_register,
     service: teacherService = Depends(get_teacher_service),
-    db: Session = Depends(get_db)):
-
+    db: Session = Depends(get_db),
+):
 
     return service.create_teacher(db, teacher_data)
+
 
 @router.get("/me", response_model=TeacherOut)
 def get_teacher(
     service: teacherService = Depends(get_teacher_service),
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_roles("teacher"))
+    current_user: dict = Depends(require_roles("teacher")),
 ):
     teacher = service.get_teacher(db, current_user["sub"])
 
@@ -44,12 +48,13 @@ def get_teacher(
 
     return teacher
 
+
 @router.patch("/me", response_model=TeacherOut)
 def update_teacher(
     teacher_data: TeacherUpdate,
     service: teacherService = Depends(get_teacher_service),
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_roles("teacher"))
+    current_user: dict = Depends(require_roles("teacher")),
 ):
     teacher = service.update_teacher(
         db,
@@ -65,12 +70,13 @@ def update_teacher(
 
     return teacher
 
+
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 def delete_teacher(
     id: int,
     service: teacherService = Depends(get_teacher_service),
     db: Session = Depends(get_db),
-    _: dict = Depends(require_roles("admin"))
+    _: dict = Depends(require_roles("admin")),
 ):
     deleted = service.delete_teacher(db, id)
 
@@ -81,10 +87,11 @@ def delete_teacher(
         )
     return {"message": "deleted"}
 
+
 @router.get("/", response_model=list[TeacherOut])
 def get_teachers(
     service: teacherService = Depends(get_teacher_service),
     db: Session = Depends(get_db),
-    _: dict = Depends(require_roles("admin"))
+    _: dict = Depends(require_roles("admin")),
 ):
     return service.get_teachers(db)

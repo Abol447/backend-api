@@ -23,11 +23,11 @@ class CartCourseResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class CartUser (BaseModel) : 
-    total_price : Decimal
-    price :Decimal
-    total_discount : Decimal 
-    items : list[CartCourseResponse]
+class CartUser(BaseModel):
+    total_price: Decimal = 0
+    price: Decimal = 0
+    total_discount: Decimal = 0
+    items: list[CartCourseResponse] = []
 class CartResponse(BaseModel):
     id: int
     user_id: int

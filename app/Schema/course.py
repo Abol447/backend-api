@@ -3,18 +3,20 @@ from typing import Optional
 from fastapi import Form
 from datetime import datetime
 from decimal import Decimal
-from app.models.course import CourseLevel , CourseStatus
-from app.Schema.teacher import TeacherOut , TeacherDetail
+from app.models.course import CourseLevel, CourseStatus
+from app.Schema.teacher import TeacherOut, TeacherDetail
 from app.Schema.review import CourseReviewResponse
 from app.Schema.section import SectionForCourse
+
+
 class CourseCreate(BaseModel):
     title: str
     description: Optional[str] = None
     teacher_id: int
     category_id: Optional[int] = None
     course_level: str
-    banner : Optional[str] = None
-    trailer_url : Optional[str] = None
+    banner: Optional[str] = None
+    trailer_url: Optional[str] = None
     prerequisites: Optional[str] = None
     price: Decimal = Decimal("0")
     is_free: bool = False
@@ -28,8 +30,8 @@ class CourseCreate(BaseModel):
         teacher_id: int = Form(...),
         category_id: int = Form(None),
         course_level: str = Form(...),
-        trailer_url : str = Form(None),
-        banner : str = Form(None),
+        trailer_url: str = Form(None),
+        banner: str = Form(None),
         prerequisites: str = Form(None),
         price: Decimal = Form(0),
         is_free: bool = Form(False),
@@ -38,8 +40,8 @@ class CourseCreate(BaseModel):
         return cls(
             title=title,
             description=description,
-            trailer_url =trailer_url , 
-            banner = banner,
+            trailer_url=trailer_url,
+            banner=banner,
             teacher_id=teacher_id,
             category_id=category_id,
             course_level=course_level,
@@ -48,6 +50,7 @@ class CourseCreate(BaseModel):
             is_free=is_free,
             course_hour=course_hour,
         )
+
 
 class CourseUpdate(BaseModel):
 
@@ -58,8 +61,8 @@ class CourseUpdate(BaseModel):
     course_level: CourseLevel | None = None
 
     prerequisites: str | None = None
-    banner : Optional[str] = None
-    trailer_url : Optional[str] = None
+    banner: Optional[str] = None
+    trailer_url: Optional[str] = None
     price: Decimal | None = None
 
     is_free: bool | None = None
@@ -73,16 +76,12 @@ class CourseUpdate(BaseModel):
         cls,
         title: str | None = Form(None),
         description: str | None = Form(None),
-
         category_id: int | None = Form(None),
         course_level: CourseLevel | None = Form(None),
-
         prerequisites: str | None = Form(None),
-
         price: Decimal | None = Form(None),
         is_free: bool | None = Form(None),
         course_hour: int | None = Form(None),
-
         status: CourseStatus | None = Form(None),
     ):
         return cls(
@@ -98,8 +97,6 @@ class CourseUpdate(BaseModel):
         )
 
 
-
-
 class CourseResponse(BaseModel):
     id: int
     title: str
@@ -109,30 +106,31 @@ class CourseResponse(BaseModel):
     course_level: CourseLevel
     prerequisites: Optional[str]
     price: Decimal
-    slug:str
+    slug: str
     banner: Optional[str]
     trailer_url: Optional[str]
     is_free: bool
     status: CourseStatus
     course_hour: int
-    updated_at : datetime 
-    created_at : datetime
+    updated_at: datetime
+    created_at: datetime
+
     class Config:
         from_attributes = True
 
+
 class CourseDetailOut(BaseModel):
     course: CourseResponse
-    teacher_firstname: str
-    teacher_lastname: str
+    teacher_firstname: str | None
+    teacher_lastname: str | None
     rating: float
     students: int
     discount: int | None
-    summary : RatingSummary
-    review : list[CourseReviewResponse]
-    teacher_detail : TeacherDetail
-    section : list[SectionForCourse]
+    summary: RatingSummary
+    review: list[CourseReviewResponse]
+    teacher_detail: TeacherDetail
+    section: list[SectionForCourse]
     model_config = ConfigDict(from_attributes=True)
- 
 
 
 class RatingSummary(BaseModel):
@@ -140,21 +138,21 @@ class RatingSummary(BaseModel):
     total: int
     rates: list[RatingItem]
 
-class MyCourseResponse(BaseModel) : 
+
+class MyCourseResponse(BaseModel):
     course_hour: int = 0
-    id : int
+    id: int
     price: Decimal = Decimal("0")
     is_free: bool = False
-    banner : Optional[str] = None
+    banner: Optional[str] = None
     title: str
-    slug : str
+    slug: str
     course_level: str
-    teacher : TeacherOut
+    teacher: TeacherOut
     model_config = ConfigDict(from_attributes=True)
+
 
 class RatingItem(BaseModel):
     star: int
     count: int
     percent: int
-
-

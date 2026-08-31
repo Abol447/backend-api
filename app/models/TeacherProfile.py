@@ -8,14 +8,9 @@ class TeacherProfile(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=False, index=True)
-    
-
-    firstname = Column(String(100), nullable=False)
-
-    lastname = Column(String(100), nullable=False)
-
-    birth_date = Column(Date, nullable=True)
+    user_id = Column(
+        Integer, ForeignKey("users.id"), unique=True, nullable=False, index=True
+    )
 
     national_code = Column(String(10), unique=True, nullable=True, index=True)
 
@@ -24,8 +19,5 @@ class TeacherProfile(Base):
     education = Column(String(255), nullable=True)
 
     user = relationship("User", back_populates="teacher_profile")
-    
-    courses = relationship(
-        "Course",
-        back_populates="teacher"
-    )
+
+    courses = relationship("Course", back_populates="teacher")

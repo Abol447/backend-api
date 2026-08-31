@@ -2,30 +2,34 @@ from app.repositories.base import CRUDBase
 from app.models.course import Course
 from fastapi import HTTPException
 from app.Schema.course import CourseCreate, CourseUpdate
-from app.service.storage.local_storage import LocalStorage 
-from app.exceptions import InternalServerException , NotFoundException
+from app.service.storage.local_storage import LocalStorage
+from app.exceptions import InternalServerException, NotFoundException
 from app.repositories.course_repository import CourseRepository
-from app.Schema.course_filter import CourseFilter , CourseListResponse 
+from app.Schema.course_filter import CourseFilter, CourseListResponse
 from app.Schema.common.pagination import PaginatedResponse
 from math import ceil
 from app.models.course_access import CourseAccess
-from app.Schema.access import CourseAccessCreate , CourseAccessUpdate
+from app.Schema.access import CourseAccessCreate, CourseAccessUpdate
+from app.service.teacher_service import teacherService
+
+
 class CourseService:
     def __init__(
         self,
+        teacher_service: teacherService,
         repo: CourseRepository,
-        access_repo : CRUDBase[CourseAccess , CourseAccessCreate ,CourseAccessUpdate]
+        access_repo: CRUDBase[CourseAccess, CourseAccessCreate, CourseAccessUpdate],
     ):
-        self.repo = repo 
+        self.repo = repo
         self.access_repo = access_repo
-    
-    
-    def create_course(self, db, data: CourseCreate , banner , trailer):
+        self.teacher_service = teacher_service
+
+    def create_course(self, db, data: CourseCreate, banner, trailer):
         banner_url = None
         trailer_url = None
         storage = LocalStorage()
         if banner:
-           
+
             banner_url = storage.save(banner, "uploads")
             print(banner_url)
 
@@ -35,15 +39,15 @@ class CourseService:
         data.trailer_url = trailer_url
         return self.repo.create(db, data)
 
-    def have_access (self , db ,course_id : int , user_id : int  ) : 
-        try : 
-            access =self.access_repo.filter_by(db , course_id = course_id , user_id = user_id)
+    def have_access(self, db, course_id: int, user_id: int):
+        try:
+            access = self.access_repo.filter_by(
+                db, course_id=course_id, user_id=user_id
+            )
             return len(access) > 0
-        except Exception as e : 
+        except Exception as e:
             print(e)
             raise InternalServerException("failed to check access")
-
-
 
     def get_courses(self, db, filter_params: CourseFilter):
         try:
@@ -51,7 +55,7 @@ class CourseService:
 
             result = []
 
-            for course, firstname, lastname, rating, students , discount in rows:
+            for course, firstname, lastname, rating, students, discount in rows:
                 result.append(
                     CourseListResponse(
                         id=course.id,
@@ -64,65 +68,63 @@ class CourseService:
                         rating=float(rating) if rating is not None else 0.0,
                         students=students or 0,
                         price=course.price,
-                        discount= discount
+                        discount=discount,
                     )
                 )
 
-
-            total_pages = ceil(
-                total_items / filter_params.page_size
-            )
-
+            total_pages = ceil(total_items / filter_params.page_size)
 
             return PaginatedResponse[CourseListResponse](
-            items=result,
-            page=filter_params.page,
-            page_size=filter_params.page_size,
-            total_items=total_items,
-            total_pages=total_pages,
-            has_next=filter_params.page < total_pages,
-            has_previous=filter_params.page > 1
-        )
-
+                items=result,
+                page=filter_params.page,
+                page_size=filter_params.page_size,
+                total_items=total_items,
+                total_pages=total_pages,
+                has_next=filter_params.page < total_pages,
+                has_previous=filter_params.page > 1,
+            )
 
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             raise e
 
-    def get_my_course (self , db , user_id : int) :
-        try : 
+    def get_my_course(self, db, user_id: int):
+        try:
             print(user_id)
-            return self.repo.get_my_course(db , user_id)
-        except Exception as e :
+            return self.repo.get_my_course(db, user_id)
+        except Exception as e:
             print(e)
             raise InternalServerException("cant get my courses")
-    
+
     def get_course(self, db, course_id: int):
-        try :
-            result, reviews , section ,summary , teacher_detail =self.repo.get_courses_byId(db, course_id)
-            
-            if result is None : 
+        try:
+            result, reviews, section, summary, teacher_detail = (
+                self.repo.get_courses_byId(db, course_id)
+            )
+
+            if result is None:
                 raise NotFoundException("course")
-            
-            course , firstname, lastname, rating, students, discount  = result
+
+            course, firstname, lastname, rating, students, discount = result
 
             return {
                 "course": course,
-                "review" : reviews ,
+                "review": reviews,
                 "teacher_firstname": firstname,
                 "teacher_lastname": lastname,
                 "rating": float(rating or 0),
                 "students": students,
                 "discount": discount,
-                "section" : section,
-                "summary" : summary , 
-                "teacher_detail" : teacher_detail
+                "section": section,
+                "summary": summary,
+                "teacher_detail": teacher_detail,
             }
-            
-        except HTTPException :
+
+        except HTTPException:
             raise
-        except Exception as e :
+        except Exception as e:
             print(e)
             raise InternalServerException("cant get course ")
 
@@ -130,9 +132,10 @@ class CourseService:
 
         storage = LocalStorage()
 
-        db_course = self.get_course(db, course_id)
+        db_course = self.repo.get(db, course_id)
+
         if not db_course:
-            return None
+            raise NotFoundException("course")
 
         update_data = data.model_dump(exclude_unset=True)
 
@@ -142,7 +145,6 @@ class CourseService:
 
             update_data["banner"] = storage.save(banner, "uploads")
 
-
         if trailer:
             if db_course.trailer_url:
                 storage.delete(db_course.trailer_url)
@@ -150,18 +152,18 @@ class CourseService:
             update_data["trailer_url"] = storage.save(trailer, "uploads")
 
         return self.repo.update(db, db_course, update_data)
+    def get_by_teacher_id(self, db, user_id: int):
+        teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
+        return self.repo.filter_by(db, teacher_id=teacher.id)
 
-    def get_by_teacher_id (self,db, teacher_id ):
-        return self.repo.filter_by(db , teacher_id = teacher_id )
-
-    def get_course_by_category_id ( self , db  , category_id):
-        return self.repo.filter_by(db , category_id = category_id)
+    def get_course_by_category_id(self, db, category_id):
+        return self.repo.filter_by(db, category_id=category_id)
 
     def delete_course(self, db, course_id: int):
         storage = LocalStorage()
-        course = self.get_course(db,course_id)
-        if course.banner :
-            if not storage.delete(course.banner) :
+        course = self.get_course(db, course_id)
+        if course.banner:
+            if not storage.delete(course.banner):
                 return None
         if course.trailer_url:
             if not storage.delete(course.trailer_url):
