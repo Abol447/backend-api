@@ -7,6 +7,7 @@ from app.Schema.teacher import (
     TeacherCreate,
     TeacherOut,
     TeacherUpdate,
+    TeacherUpdateIn ,
     teacher_register,
 )
 from app.repositories.base import CRUDBase
@@ -51,7 +52,7 @@ def get_teacher(
 
 @router.patch("/me", response_model=TeacherOut)
 def update_teacher(
-    teacher_data: TeacherUpdate,
+    teacher_data: TeacherUpdateIn,
     service: teacherService = Depends(get_teacher_service),
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_roles("teacher")),

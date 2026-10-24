@@ -4,6 +4,11 @@ from app.Schema.access import CourseAccessCreate , CourseAccessUpdate
 from sqlalchemy.orm import Session
 from app.exceptions import InternalServerException , NotFoundException
 from fastapi import HTTPException
+import logging
+# [Cline] Added: logging import.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 class AccessService :
     def __init__(self , repo : CRUDBase[CourseAccess,CourseAccessCreate, CourseAccessUpdate]):
@@ -12,7 +17,9 @@ class AccessService :
         try :
             return self.repo.create(db, access_data)
         except Exception as e :
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create access")
             raise InternalServerException(
                 message= "failed to create access"
             )
@@ -28,6 +35,8 @@ class AccessService :
             raise
 
         except Exception as e :
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to get access id=%s", access_id)
             raise InternalServerException(
                 message= "failed to get access"
             )
@@ -44,6 +53,8 @@ class AccessService :
             raise
 
         except Exception as e :
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to get accesses")
             raise InternalServerException(
                 message= "failed to get accesses"
             )
@@ -56,6 +67,9 @@ class AccessService :
             raise
 
         except Exception as e :
+            # [Cline] Added: logger.exception call + rollback (was a bare except with no logging).
+            db.rollback()
+            logger.exception("failed to update access id=%s", access_id)
             raise InternalServerException(
                 message= "failed to update access"
             )
@@ -68,6 +82,9 @@ class AccessService :
             raise
 
         except Exception as e :
+            # [Cline] Added: logger.exception call + rollback (was a bare except with no logging).
+            db.rollback()
+            logger.exception("failed to delete access id=%s", access_id)
             raise InternalServerException(
                 message= "failed to delete access"
             )

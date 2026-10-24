@@ -7,14 +7,15 @@ from app.models.course import CourseLevel, CourseStatus
 from app.Schema.teacher import TeacherOut, TeacherDetail
 from app.Schema.review import CourseReviewResponse
 from app.Schema.section import SectionForCourse
+from app.Schema.course_file import CourseFileOut
 
 
 class CourseCreate(BaseModel):
     title: str
     description: Optional[str] = None
-    teacher_id: int
-    category_id: Optional[int] = None
-    course_level: str
+    teacher_id: int | None = None
+    category_id: int
+    course_level: Optional[str] = None
     banner: Optional[str] = None
     trailer_url: Optional[str] = None
     prerequisites: Optional[str] = None
@@ -27,9 +28,9 @@ class CourseCreate(BaseModel):
         cls,
         title: str = Form(...),
         description: str = Form(None),
-        teacher_id: int = Form(...),
-        category_id: int = Form(None),
-        course_level: str = Form(...),
+        teacher_id: int = Form(None),
+        category_id: int = Form(...),
+        course_level: str = Form(None),
         trailer_url: str = Form(None),
         banner: str = Form(None),
         prerequisites: str = Form(None),
@@ -69,7 +70,7 @@ class CourseUpdate(BaseModel):
 
     course_hour: int | None = None
 
-    status: CourseStatus | None = None
+    
 
     @classmethod
     def as_form(
@@ -106,7 +107,7 @@ class CourseResponse(BaseModel):
     course_level: CourseLevel
     prerequisites: Optional[str]
     price: Decimal
-    slug: str
+    slug: str | None = None
     banner: Optional[str]
     trailer_url: Optional[str]
     is_free: bool
@@ -128,6 +129,7 @@ class CourseDetailOut(BaseModel):
     discount: int | None
     summary: RatingSummary
     review: list[CourseReviewResponse]
+    files: list[CourseFileOut] | None
     teacher_detail: TeacherDetail
     section: list[SectionForCourse]
     model_config = ConfigDict(from_attributes=True)
@@ -146,7 +148,7 @@ class MyCourseResponse(BaseModel):
     is_free: bool = False
     banner: Optional[str] = None
     title: str
-    slug: str
+    slug: Optional[str] = None
     course_level: str
     teacher: TeacherOut
     model_config = ConfigDict(from_attributes=True)
@@ -156,3 +158,10 @@ class RatingItem(BaseModel):
     star: int
     count: int
     percent: int
+
+
+class CoursePublished(BaseModel):
+    course_id : int
+
+class Publish(BaseModel):
+    status : CourseStatus = CourseStatus.published

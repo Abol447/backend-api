@@ -18,7 +18,7 @@ class PaymentService:
     def create_payment(self, db: Session , user_id : int , carts : cart_service , coupon_code : int ):
         try:
             cart = carts.get_cart_by_user_id(db , user_id)
-            print(user_id)
+            logger.info("creating payment for user_id=%s cart_id=%s", user_id, cart.id)
             payment_info = self.payment_repo.payment_amount(db, cart.id) 
             original_amount = payment_info["original_amount"]
             discount_amount = payment_info["discount_amount"]

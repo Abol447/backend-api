@@ -51,12 +51,12 @@ class WishlistService:
             logger.exception("failed to get wishlists")
             raise InternalServerException(message="failed to get wishlists")
 
-    def delete(self, db: Session, wishlist_id: int):
+    def delete(self, db, wishlist_id: int):
         try:
-            print(wishlist_id)
             wishlist = self.repo.get(db, wishlist_id)
             if not wishlist:
                 raise NotFoundException(entity="wishlist")
+            logger.info("wishlist deleted id=%s", wishlist_id)
             return self.repo.delete(db, wishlist_id)
         except HTTPException:
             raise
@@ -67,8 +67,12 @@ class WishlistService:
     def get_wishlist_course(self , db , user_id ):
         try :
             return self.repo.filter_by(db , user_id = user_id)
-        except Exception as e : 
-            print(e)
+        except HTTPException :
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
+        except Exception as e :
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get wishlist courses for user id=%s", user_id)
             raise InternalServerException("failed to get wishlist courses")
 
     def update(self, db: Session, wishlist_id: int, wishlist_data: WishlistUpdate):

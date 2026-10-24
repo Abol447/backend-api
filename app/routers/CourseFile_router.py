@@ -33,6 +33,16 @@ def create_course_file (
     return service.create(db , data , file )
 
 
+@router.delete("" , response_model=CourseFileOut)
+def delete_course_file(
+    course_file_id : int ,
+    db : Session = Depends(get_db),
+    service : CourseFile_service = Depends (get_course_file_service)
+
+):
+    return service.delete_course_file(db , CourseFile_id=course_file_id)
+
+
 
 
     

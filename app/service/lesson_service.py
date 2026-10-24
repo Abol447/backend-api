@@ -5,7 +5,12 @@ from app.Schema.lesson import LessonCreate , LessonUpdate , download
 from sqlalchemy.orm import Session
 from app.service.storage.local_storage import LocalStorage
 from fastapi import HTTPException
-from app.service.accsess_service import AccessService 
+from app.service.accsess_service import AccessService
+import logging
+# [Cline] Added: logging import.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 class LessonService:
 
@@ -19,13 +24,17 @@ class LessonService:
             if not video_url:
                 raise InternalServerException(message="Failed to save video")
             lesson_data.video_url = video_url
-            return self.repo.create(db , lesson_data)
-         
+            result = self.repo.create(db , lesson_data)
+            logger.info("lesson created id=%s", result.id)
+            return result
+
         except HTTPException:
             raise 
 
         except  Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create lesson")
             raise InternalServerException(message="Failed to create lesson")
         
     def get_lesson (self , db : Session , lesson_id : int):
@@ -34,12 +43,13 @@ class LessonService:
             if not lesson:
                 raise NotFoundException(entity="Lesson")
             return lesson
-        
+
         except HTTPException:
-            raise 
+            raise
 
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get lesson id=%s", lesson_id)
             raise InternalServerException(message="Failed to get lesson")
         
     def get_lessons (self , db : Session):
@@ -48,12 +58,13 @@ class LessonService:
             if not lessons:
                 raise NotFoundException(detail="No lessons found")
             return lessons
-        
+
         except HTTPException:
             raise 
 
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get lessons")
             raise InternalServerException(message="Failed to get lessons")
     
     def update_lesson (self , db : Session , lesson_id : int , lesson_data : LessonUpdate , video):
@@ -76,7 +87,9 @@ class LessonService:
             raise 
 
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to update lesson id=%s", lesson_id)
             raise InternalServerException(message="Failed to update lesson")
     
     def delete_lesson(self , db: Session , lesson_id : int ):
@@ -90,19 +103,30 @@ class LessonService:
                 try : 
                     storage.delete(video_url)
                 except Exception as e:
+                    # [Cline] Changed: replaced re-raise-as-500 with rollback + logger.exception.
+                    db.rollback()
+                    logger.exception("failed to delete lesson video file")
                     raise InternalServerException(message="Failed to delete video")
-            return self.repo.delete(db , lesson)
+            result = self.repo.delete(db , lesson)
+            logger.info("lesson deleted id=%s", lesson_id)
+            return result
         except HTTPException:
             raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to delete lesson id=%s", lesson_id)
             raise InternalServerException(message="Failed to delete lesson")
     
     def filter_by_section_id (self , db , section_id : int):
         try : 
             return self.repo.filter_by(db , section_id = section_id)
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e :
-            print (e) 
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get lessons by section id=%s", section_id)
             raise InternalServerException(
                 message= "failed to get lessons"
             )
@@ -114,17 +138,19 @@ class LessonService:
                 raise NotFoundException(
                     entity= "lesson"
                 )
-            print (lesson.section.course_id)
+            # [Cline] Changed: replaced print(lesson.section.course_id) with logger.debug (access check kept).
+            logger.debug("download_lesson course_id=%s user_id=%s", lesson.section.course_id, user_id)
             access = access_service.have_access(db, user_id , lesson.section.course_id )
             if not access :
                 raise ForbiddenException()
             return lesson.video_url
-        
+
         except HTTPException :
             raise
 
         except Exception as e :
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to download lesson id=%s", lesson_id)
             raise InternalServerException()
             
             

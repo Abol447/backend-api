@@ -7,7 +7,7 @@ from app.models.review import CourseReview
 from app.models.course import Course
 from app.models.user import User
 from app.models.section import CourseSection
-from app.Schema.course import CourseCreate, CourseUpdate, TeacherDetail, TeacherOut
+from app.Schema.course import CourseCreate, CourseUpdate, TeacherDetail, TeacherOut , CourseStatus
 from app.repositories.base import CRUDBase
 from sqlalchemy.orm import selectinload
 from app.Schema.course_filter import CourseFilter, CourseSort
@@ -17,6 +17,7 @@ from app.models.discount import Discount
 from app.models.discount_course import DiscountCourse
 from sqlalchemy.sql import func
 from app.models.StudentProfile import StudentProfile
+from app.models.course_file import CourseFile
 
 
 class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
@@ -62,6 +63,8 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
             .all()
         )
 
+        files = db.query(CourseFile).filter(CourseFile.course_id == id).all()
+
         sections = (
             db.query(CourseSection)
             .options(selectinload(CourseSection.lessons))
@@ -84,7 +87,7 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
                 course_count=course_count,
                 student_count=student_count,
             )
-        return query.one_or_none(), reviews, sections, summary, teacher_detail
+        return query.one_or_none(), reviews, sections, summary, teacher_detail, files
 
     def get_teacher_detail(self, db: Session, teacher_id: int):
         query = (
@@ -153,7 +156,7 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
             "rates": rates,
         }
 
-    def get_courses(self, db: Session, filters: CourseFilter):
+    def get_courses(self, db: Session, filters: CourseFilter , only_published: bool = True):
 
         query = (
             db.query(
@@ -179,6 +182,9 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
         )
 
         count_query = db.query(func.count(Course.id))
+        if only_published:
+            query = query.filter(Course.status == CourseStatus.published)
+            count_query = count_query.filter(Course.status == CourseStatus.published)
 
         if filters.search:
             query = query.filter(Course.title.ilike(f"%{filters.search}%"))

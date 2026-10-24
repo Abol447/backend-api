@@ -10,6 +10,11 @@ from app.exceptions import (
     InternalServerException,
     ForbiddenException
 )
+import logging
+# [Cline] Added: logging import.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 
 class CourseReviewService:
@@ -34,7 +39,8 @@ class CourseReviewService:
 
         except Exception as e:
             db.rollback()
-            print (e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to create review")
             raise InternalServerException(
                 message="Failed to create review"
             )
@@ -47,6 +53,8 @@ class CourseReviewService:
             raise
 
         except Exception:
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to get reviews")
             raise InternalServerException(
                 message="Failed to get reviews"
             )
@@ -64,6 +72,8 @@ class CourseReviewService:
             raise
 
         except Exception:
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to get review id=%s", review_id)
             raise InternalServerException(
                 message="Failed to get review"
             )
@@ -81,6 +91,8 @@ class CourseReviewService:
 
         except Exception:
             db.rollback()
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to update review id=%s", review_id)
             raise InternalServerException(
                 message="Failed to update review"
             )
@@ -96,6 +108,8 @@ class CourseReviewService:
 
         except Exception:
             db.rollback()
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to delete review id=%s", review_id)
             raise InternalServerException(
                 message="Failed to delete review"
             )
@@ -108,6 +122,8 @@ class CourseReviewService:
             raise
 
         except Exception:
+            # [Cline] Added: logger.exception call (was a bare except with no logging).
+            logger.exception("failed to get course reviews for course id=%s", course_id)
             raise InternalServerException(
                 message="Failed to get course reviews"
             )

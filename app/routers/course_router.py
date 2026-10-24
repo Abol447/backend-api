@@ -8,8 +8,10 @@ from app.Schema.course import (
     CourseDetailOut,
     CourseUpdate,
     CourseResponse,
+    CoursePublished ,
     MyCourseResponse,
 )
+
 from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 from app.Schema.common.pagination import PaginatedResponse
@@ -32,13 +34,15 @@ def get_course_service():
 @router.post("/", response_model=CourseResponse)
 def create_course(
     course_data: CourseCreate = Depends(CourseCreate.as_form),
-    banner_file: UploadFile = File(...),
-    trailer_file: UploadFile = File(...),
+    banner_file: UploadFile = File(None),
+    trailer_file: UploadFile = File(None),
     db: Session = Depends(get_db),
-    # _ : dict = Depends(require_roles(["teacher"])),
+    user: dict = Depends(require_roles("teacher")),
     service: CourseService = Depends(get_course_service),
 ):
-    return service.create_course(db, course_data, banner_file, trailer_file)
+    return service.create_course(
+        db, course_data, banner_file, trailer_file, user["sub"]
+    )
 
 
 @router.put("/{id}", response_model=CourseResponse)
@@ -119,3 +123,11 @@ def have_access(
     if user is None:
         return False
     return service.have_access(db, course_id, int(user["sub"]))
+
+@router.post("/published" , response_model=CourseResponse)
+def publish (
+    course : CoursePublished , 
+    db :Session = Depends(get_db) , 
+    service : CourseService = Depends(get_course_service)
+):
+    return service.publish_course(course_data=course , db=db)

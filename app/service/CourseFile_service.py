@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from app.exceptions import BadRequestException , InternalServerException
 from app.service.storage.local_storage import LocalStorage
 from fastapi import HTTPException
+from app.dependencies.file_validation import validate_pdf
+import logging
+# [Cline] Added: logging import.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 
 class CourseFile_service  :
@@ -18,26 +24,62 @@ class CourseFile_service  :
                    raise BadRequestException(
                         message="you have to insert file")
               storage = LocalStorage()
+              validate_pdf(file_url)
               file_data.file_url = storage.save(file_url , "uploads")
-              return self.repo.create(db, file_data)
+              result = self.repo.create(db, file_data)
+              logger.info("course file created id=%s", result.id)
+              return result
         except  HTTPException :
             raise
         except Exception as e  : 
-            print (e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create course file")
             raise InternalServerException("cant create course_file")
 
     def get_course_files (self , db:Session ) : 
         try : 
             return self.repo.get_all(db)
+        except HTTPException :
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e : 
-            print (e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get course files")
             raise InternalServerException("cant get course_files")
 
-    def delete_course_file (self , db:Session , CourseFile_id : int):
-        try : 
-            return self.repo.delete(db , CourseFile_id)
-        except Exception as e : 
-            print (e)
-            raise InternalServerException("cant delete  course_file")
-        
-         
+    def delete_course_file(self, db: Session, CourseFile_id: int):
+        try:
+            result = self.repo.get(db, CourseFile_id)
+
+            if not result:
+                raise BadRequestException(
+                    message="course file not found"
+                )
+
+            storage = LocalStorage()
+
+            if result.file_url:
+                storage.delete(result.file_url)
+
+            self.repo.delete(db, CourseFile_id)
+
+            logger.info(
+                "course file deleted id=%s",
+                CourseFile_id
+            )
+
+            return result
+
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception(
+                "failed to delete course file id=%s",
+                CourseFile_id
+            )
+            raise InternalServerException(
+                "cant delete course_file"
+            )
+            

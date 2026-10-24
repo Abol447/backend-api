@@ -9,15 +9,12 @@ from app.core.database import Base
 class Lesson(Base):
     __tablename__ = "lessons"
 
-    id: Mapped[int] = mapped_column(
-        primary_key=True,
-        index=True
-    )
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
     section_id: Mapped[int] = mapped_column(
-    ForeignKey("course_sections.id", ondelete="CASCADE"),
-    nullable=False,
-)
+        ForeignKey("course_sections.id", ondelete="CASCADE"),
+        nullable=False,
+    )
 
     title: Mapped[str] = mapped_column(
         String(255),
@@ -65,5 +62,7 @@ class Lesson(Base):
 
     section = relationship(
         "CourseSection",
-         back_populates="lessons",
+        back_populates="lessons",
     )
+
+    course_file = relationship("CourseFile", back_populates="lesson")

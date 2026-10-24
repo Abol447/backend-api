@@ -7,7 +7,7 @@ from sqlalchemy import (
     Boolean,
     DECIMAL,
     Enum,
-    ForeignKey
+    ForeignKey,
 )
 from datetime import datetime
 from sqlalchemy.orm import relationship
@@ -26,7 +26,8 @@ class CourseStatus(str, enum.Enum):
 class CourseLevel(str, enum.Enum):
     beginner = "beginner"
     intermediate = "intermediate"
-    advanced = "advanced"  
+    advanced = "advanced"
+
 
 class Course(Base):
     __tablename__ = "courses"
@@ -37,22 +38,12 @@ class Course(Base):
 
     description = Column(Text, nullable=True)
 
-    teacher_id = Column(
-        Integer,
-        ForeignKey("teacher_profiles.id"),
-        nullable=False
-    )
+    teacher_id = Column(Integer, ForeignKey("teacher_profiles.id"), nullable=False)
 
-    category_id = Column(
-        Integer,
-        ForeignKey("categories.id"),
-        nullable=True
-    )
+    category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
 
     course_level = Column(
-        Enum(CourseLevel),
-        default=CourseLevel.beginner,
-        nullable=False
+        Enum(CourseLevel), default=CourseLevel.beginner, nullable=False
     )
 
     prerequisites = Column(Text, nullable=True)
@@ -65,84 +56,42 @@ class Course(Base):
 
     is_free = Column(Boolean, default=False)
 
-    created_at = Column(
-        DateTime,
-        default=datetime.now
-    )
+    created_at = Column(DateTime, default=datetime.now)
 
-    slug = Column(
-        String(255),
-        nullable=False,
-        index=True
-    )
+    slug = Column(String(255), index=True)
 
-    updated_at = Column(
-        DateTime,
-        default=datetime.now,
-        onupdate=datetime.now
-    )
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
-    status = Column(
-        Enum(CourseStatus),
-        default=CourseStatus.draft,
-        nullable=False
-    )
+    status = Column(Enum(CourseStatus), default=CourseStatus.draft, nullable=False)
 
     course_hour = Column(Integer, default=0)
 
-    teacher = relationship(
-        "TeacherProfile",
-        back_populates="courses"
-    )
+    teacher = relationship("TeacherProfile", back_populates="courses")
 
-    category = relationship(
-        "Category",
-        back_populates="courses"
-    )
+    category = relationship("Category", back_populates="courses")
 
     sections = relationship(
-        "CourseSection",
-        back_populates="course",
-        cascade="all, delete-orphan"
+        "CourseSection", back_populates="course", cascade="all, delete-orphan"
     )
 
     reviews = relationship(
-        "CourseReview",
-        back_populates="course",
-        cascade="all, delete-orphan"
+        "CourseReview", back_populates="course", cascade="all, delete-orphan"
     )
-
-   
 
     # goals = relationship(
     #     "CourseGoal",
     #     back_populates="course",
     #     cascade="all, delete-orphan"
     # )
-    
-    files = relationship(
-        "CourseFile",
-        back_populates= "course"
-    )
 
-    cart_items = relationship(
-        "CartCourse",
-        back_populates="course"
-    )
+    files = relationship("CourseFile", back_populates="course")
 
-    wishlists = relationship(
-        "Wishlist",
-        back_populates="course"
-    )
+    cart_items = relationship("CartCourse", back_populates="course")
+
+    wishlists = relationship("Wishlist", back_populates="course")
 
     course_accesses = relationship(
-        "CourseAccess",
-        back_populates="course",
-        cascade="all, delete-orphan"
+        "CourseAccess", back_populates="course", cascade="all, delete-orphan"
     )
 
-    
-    discounts = relationship (
-        "DiscountCourse" , 
-        back_populates= "course"
-    )
+    discounts = relationship("DiscountCourse", back_populates="course")

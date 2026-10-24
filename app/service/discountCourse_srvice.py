@@ -3,6 +3,13 @@ from app.models.discount_course import DiscountCourse
 from app.repositories.base import CRUDBase
 from app.Schema.discount_course import DiscountCourseCreate , DiscountCourseUpdate
 from app.exceptions import InternalServerException
+import logging
+# [Cline] Added: logging import.
+from fastapi import HTTPException
+# [Cline] Added: HTTPException import for re-raising known HTTP errors.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 
 class DiscountCourseService:
@@ -19,14 +26,20 @@ class DiscountCourseService:
 
         try:
 
-            return self.repo.create(
+            result = self.repo.create(
                 db,
                 data
             )
+            logger.info("discount course created id=%s", result.id)
+            return result
 
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e:
-            print(e)
-
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create discount course")
             raise InternalServerException(
                 "cant create discount course"
             )
@@ -43,9 +56,12 @@ class DiscountCourseService:
                 db
             )
 
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e:
-            print(e)
-
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get discount courses")
             raise InternalServerException(
                 "cant get discount courses"
             )
@@ -59,14 +75,20 @@ class DiscountCourseService:
 
         try:
 
-            return self.repo.delete(
+            result = self.repo.delete(
                 db,
                 discount_course_id
             )
+            logger.info("discount course deleted id=%s", discount_course_id)
+            return result
 
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e:
-            print(e)
-
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to delete discount course")
             raise InternalServerException(
                 "cant delete discount course"
             )

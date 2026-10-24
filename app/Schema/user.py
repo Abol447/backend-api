@@ -3,7 +3,6 @@ from datetime import datetime
 from typing import Optional
 from app.Schema.student import StudentOut
 from fastapi import Form, UploadFile, File
-
 class UserBase(BaseModel):
     username: str
     avatar: Optional[str] = None
@@ -17,6 +16,8 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str
 
+class SetPasswordResponse(BaseModel):
+    message: str
 
 class UserUpdate(BaseModel):
     avatar: Optional[str] = None
@@ -40,11 +41,12 @@ class UserOut(UserBase):
 
 
 class UserProfileUpdate(BaseModel):
-    username: str
+    username: str | None = None
     name: str | None = None
     last_name: str | None = None
     avatar: UploadFile | None = None
     email : str | None = None
+    birthday : datetime | None = None
     @classmethod
     def as_form(
         cls,
@@ -52,11 +54,13 @@ class UserProfileUpdate(BaseModel):
         name: str | None = Form(None),
         last_name: str | None = Form(None),
         email : str | None = Form(None),
+        birthday : str | None = Form(None),
         avatar: UploadFile | None = File(None),
     ):
         return cls(
             username=username,
             name=name,
+            birthday = birthday ,
             last_name=last_name,
             avatar=avatar,
             email = email

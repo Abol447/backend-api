@@ -4,9 +4,14 @@ from app.repositories.base import CRUDBase
 from app.exceptions import InternalServerException , NotFoundException , BadRequestException
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from app.service.cart_service import cart_service 
+from app.service.cart_service import cart_service
+import logging
+# [Cline] Added: logging import for service-level logging.
 
-class CartCourseService : 
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
+
+class CartCourseService :
     def __init__(self , repo : CRUDBase[CartCourse , CartCourseCreate , CartCourseUpdate]):
         self.repo = repo
 
@@ -24,13 +29,17 @@ class CartCourseService :
                 cart_id= cart_id
 
             )
-            return self.repo.create(db , cart_course_data)
+            result = self.repo.create(db , cart_course_data)
+            logger.info("cart course created cart_id=%s course_id=%s", cart_id, course_id.course_id)
+            return result
         except HTTPException :
             raise
         except Exception as e :
-            print (e) 
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create cart course")
             raise InternalServerException(
-                message="failed to create cart course"    
+                message="failed to create cart course"
             )
     def get_cart_courses (self , db : Session):
         try : 
@@ -40,10 +49,14 @@ class CartCourseService :
                     entity= "cart courses"
                 )
             return cart_courses
+        except HTTPException :
+            # [Cline] Added: re-raise known HTTP errors untouched (was missing).
+            raise
         except Exception as e :
-            print (e) 
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get cart courses")
             raise InternalServerException(
-                message="failed to get cart courses"    
+                message="failed to get cart courses"
             )
     
     def get_cart_course (self , db : Session , cart_course_id : int):
@@ -57,7 +70,8 @@ class CartCourseService :
         except HTTPException:
             raise
         except Exception as e :
-            print (e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get cart course")
             raise InternalServerException(
                 message="failed to get cart course"
             )
@@ -65,23 +79,31 @@ class CartCourseService :
     def update_cart_course (self , db : Session , cart_course_id : int , cart_course_data : CartCourseUpdate):
         try :
             cart_course = self.get_cart_course(db , cart_course_id)
-            return self.repo.update(db , cart_course , cart_course_data)
+            result = self.repo.update(db , cart_course , cart_course_data)
+            logger.info("cart course updated id=%s", cart_course_id)
+            return result
         except HTTPException:
             raise
         except Exception as e :
-            print (e) 
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to update cart course")
             raise InternalServerException(
-                message="failed to update cart course"    
+                message="failed to update cart course"
             )
 
     def delete_cart_course (self , db : Session , cart_course_id : int):
         try :
             cart_course = self.get_cart_course(db , cart_course_id)
-            return self.repo.delete(db , cart_course.id)
+            result = self.repo.delete(db , cart_course.id)
+            logger.info("cart course deleted id=%s", cart_course_id)
+            return result
         except HTTPException:
             raise
         except Exception as e :
-            print (e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to delete cart course")
             raise InternalServerException(
                 message="failed to delete cart course"
             )
@@ -90,8 +112,12 @@ class CartCourseService :
         try :
             cart_id  = cart_service.get_cart_by_user_id(db , user_id).id
             return self.repo.filter_by(db , cart_id = cart_id)
+        except HTTPException :
+            # [Cline] Added: re-raise known HTTP errors untouched (was missing).
+            raise
         except Exception as e :
-            print (e) 
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get cart courses by cart id")
             raise InternalServerException(
-                message="failed to get cart courses by cart id"    
+                message="failed to get cart courses by cart id"
             )

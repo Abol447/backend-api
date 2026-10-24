@@ -1,7 +1,7 @@
 from app.repositories.base import CRUDBase
 from app.models.course import Course
 from fastapi import HTTPException
-from app.Schema.course import CourseCreate, CourseUpdate
+from app.Schema.course import CourseCreate, CourseUpdate , CoursePublished , CourseStatus
 from app.service.storage.local_storage import LocalStorage
 from app.exceptions import InternalServerException, NotFoundException
 from app.repositories.course_repository import CourseRepository
@@ -11,6 +11,13 @@ from math import ceil
 from app.models.course_access import CourseAccess
 from app.Schema.access import CourseAccessCreate, CourseAccessUpdate
 from app.service.teacher_service import teacherService
+from app.exceptions import InternalServerException, NotFoundException
+import logging
+
+
+
+logger = logging.getLogger(__name__)
+
 
 
 class CourseService:
@@ -24,20 +31,35 @@ class CourseService:
         self.access_repo = access_repo
         self.teacher_service = teacher_service
 
-    def create_course(self, db, data: CourseCreate, banner, trailer):
-        banner_url = None
-        trailer_url = None
-        storage = LocalStorage()
-        if banner:
+    def create_course(self, db, data: CourseCreate, banner, trailer, user_id: int):
+        try:
+            teacher = self.teacher_service.repo.filter_by(db, user_id=user_id)
+            if len(teacher) == 0:
+                raise NotFoundException("teacher was not found")
+            banner_url = None
+            trailer_url = None
+            storage = LocalStorage()
+            if banner:
 
-            banner_url = storage.save(banner, "uploads")
-            print(banner_url)
+                banner_url = storage.save(banner, "uploads")
+                logger.debug("course banner saved %s", banner_url)
 
-        if trailer:
-            trailer_url = storage.save(trailer, "uploads")
-        data.banner = banner_url
-        data.trailer_url = trailer_url
-        return self.repo.create(db, data)
+            if trailer:
+                trailer_url = storage.save(trailer, "uploads")
+            data.banner = banner_url
+            data.trailer_url = trailer_url
+            data.teacher_id = teacher[0].id
+            result = self.repo.create(db, data)
+            logger.info("course created id=%s", result.id)
+            return result
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
+        except Exception as e:
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create course")
+            raise InternalServerException(f"failed to create course e => {e}")
 
     def have_access(self, db, course_id: int, user_id: int):
         try:
@@ -45,8 +67,12 @@ class CourseService:
                 db, course_id=course_id, user_id=user_id
             )
             return len(access) > 0
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to check access")
             raise InternalServerException("failed to check access")
 
     def get_courses(self, db, filter_params: CourseFilter):
@@ -84,23 +110,29 @@ class CourseService:
                 has_previous=filter_params.page > 1,
             )
 
+        except HTTPException:
+            # [Cline] Added: re-raise known HTTP errors untouched.
+            raise
         except Exception as e:
-            import traceback
-
-            traceback.print_exc()
-            raise e
+            # [Cline] Changed: replaced traceback.print_exc()/raise e with logger.exception + InternalServerException.
+            logger.exception("failed to get courses")
+            raise InternalServerException("failed to get courses")
 
     def get_my_course(self, db, user_id: int):
         try:
-            print(user_id)
+            # [Cline] Changed: replaced print(user_id) with logger.debug.
+            logger.debug("get_my_course user_id=%s", user_id)
             return self.repo.get_my_course(db, user_id)
+        except HTTPException:
+            raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get my courses")
             raise InternalServerException("cant get my courses")
 
     def get_course(self, db, course_id: int):
         try:
-            result, reviews, section, summary, teacher_detail = (
+            result, reviews, section, summary, teacher_detail, files = (
                 self.repo.get_courses_byId(db, course_id)
             )
 
@@ -115,6 +147,7 @@ class CourseService:
                 "teacher_firstname": firstname,
                 "teacher_lastname": lastname,
                 "rating": float(rating or 0),
+                "files": files,
                 "students": students,
                 "discount": discount,
                 "section": section,
@@ -125,47 +158,99 @@ class CourseService:
         except HTTPException:
             raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get course id=%s", course_id)
             raise InternalServerException("cant get course ")
 
     def update_course(self, db, course_id: int, data: CourseUpdate, banner, trailer):
+        try:
+            storage = LocalStorage()
 
-        storage = LocalStorage()
+            db_course = self.repo.get(db, course_id)
 
-        db_course = self.repo.get(db, course_id)
+            if not db_course:
+                raise NotFoundException("course")
 
-        if not db_course:
-            raise NotFoundException("course")
+            update_data = data.model_dump(exclude_unset=True)
 
-        update_data = data.model_dump(exclude_unset=True)
+            if banner:
+                if db_course.banner:
+                    storage.delete(db_course.banner)
 
-        if banner:
-            if db_course.banner:
-                storage.delete(db_course.banner)
+                update_data["banner"] = storage.save(banner, "uploads")
 
-            update_data["banner"] = storage.save(banner, "uploads")
+            if trailer:
+                if db_course.trailer_url:
+                    storage.delete(db_course.trailer_url)
 
-        if trailer:
-            if db_course.trailer_url:
-                storage.delete(db_course.trailer_url)
+                update_data["trailer_url"] = storage.save(trailer, "uploads")
 
-            update_data["trailer_url"] = storage.save(trailer, "uploads")
+            return self.repo.update(db, db_course, update_data)
 
-        return self.repo.update(db, db_course, update_data)
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Failed to update course id=%s", course_id)
+            raise
+
+
     def get_by_teacher_id(self, db, user_id: int):
-        teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
-        return self.repo.filter_by(db, teacher_id=teacher.id)
+        try:
+            teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
+            return self.repo.filter_by(db, teacher_id=teacher.id)
+
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Failed to get courses for user_id=%s", user_id)
+            raise
+
 
     def get_course_by_category_id(self, db, category_id):
-        return self.repo.filter_by(db, category_id=category_id)
+        try:
+            return self.repo.filter_by(db, category_id=category_id)
+
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception(
+                "Failed to get courses for category_id=%s", category_id
+            )
+            raise
+
 
     def delete_course(self, db, course_id: int):
-        storage = LocalStorage()
-        course = self.get_course(db, course_id)
-        if course.banner:
-            if not storage.delete(course.banner):
-                return None
-        if course.trailer_url:
-            if not storage.delete(course.trailer_url):
-                return None
-        return self.repo.delete(db, course_id)
+        try:
+            storage = LocalStorage()
+            course = (self.get_course(db, course_id))["course"]
+
+            if course.banner:
+                if not storage.delete(course.banner):
+                    return None
+
+            if course.trailer_url:
+                if not storage.delete(course.trailer_url):
+                    return None
+
+            return self.repo.delete(db, course_id)
+
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Failed to delete course id=%s", course_id)
+            raise
+
+
+    def publish_course(self , db , course_data : CoursePublished):
+        try:
+            db_course = self.repo.get(db=db , id=course_data.course_id)
+            print("TYPE:", type(db_course))
+            print("VALUE:", db_course)
+            course = self.repo.update(db , db_course ,  {"status": CourseStatus.published})
+            logger.info("course published successfuly")
+            return course
+        except HTTPException :
+            raise
+        except Exception:
+            logger.exception("Can't publish course")
+            raise InternalServerException("Can't publish course")

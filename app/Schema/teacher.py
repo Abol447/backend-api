@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict 
 from datetime import date
 from app.Schema.user import UserOut
-
+from typing import Optional
+from datetime import datetime
 
 class TeacherCreate(BaseModel):
     user_id: int
@@ -14,7 +15,11 @@ class TeacherUpdate(BaseModel):
     bio: str | None = None
     education: str | None = None
 
-
+class TeacherUpdateIn(TeacherUpdate) : 
+    phone_number : Optional[str] = None
+    birthday : Optional[datetime] = None
+    last_name : Optional[str] = None
+    name : Optional[str] = None
 class TeacherOut(BaseModel):
     id: int
     user_id: int

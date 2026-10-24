@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.Schema.auth import refreshToken
 from app.core.database import SessionLocal
 from app.Schema.auth import user_login , reset_password 
-from app.Schema.user import UserCreate , UserOut
+from app.Schema.user import UserCreate , UserOut , SetPasswordResponse
 from app.service.auth_service import login , refresh_token as ref , changePassword  , set_password
 from app.service.user_service import create_user
 from app.dependencies.auth import get_current_user
@@ -44,9 +44,11 @@ def login_user(
 
 @router.post("/refreshToken")
 def refresh_token (
-    refresh : refreshToken
+    
+    refresh : refreshToken  , 
+    db : Session = Depends(get_db)
 ):
-    return ref(refresh)
+    return ref(db, refresh)
 
 
 @router.post("/Register")
@@ -66,7 +68,7 @@ def change_password(
     )
 
 
-@router.post ("/set_password" , response_model= UserOut)
+@router.post ("/set_password" , response_model= SetPasswordResponse)
 def set_pssword (
     user_data : reset_password , 
     db:Session = Depends(get_db),

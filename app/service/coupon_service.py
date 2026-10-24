@@ -17,6 +17,13 @@ from app.exceptions import (
     InternalServerException,
     NotFoundException,
 )
+import logging
+# [Cline] Added: logging import.
+from fastapi import HTTPException
+# [Cline] Added: HTTPException import for re-raising known HTTP errors.
+
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 
 class CouponService:
@@ -39,7 +46,7 @@ class CouponService:
                 ),
             )
 
-            return self.coupon_repo.create(
+            coupon = self.coupon_repo.create(
                 db,
                 CouponCreate(
                     code=coupon_data.code,
@@ -48,21 +55,42 @@ class CouponService:
                     user_id=coupon_data.user_id,
                 ),
             )
+            logger.info("coupon created id=%s", coupon.id)
+            return coupon
 
+        except HTTPException:
+            raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
+            db.rollback()
+            logger.exception("failed to create coupon")
             raise InternalServerException("cant create coupon")
 
     def get_all(self, db: Session):
-        return self.coupon_repo.get_all(db)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            return self.coupon_repo.get_all(db)
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("failed to get coupons")
+            raise InternalServerException(message="failed to get coupons")
 
     def get_by_id(self, db: Session, coupon_id: int):
-        coupon = self.coupon_repo.get_by_id(db, coupon_id)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        # [Cline] Note: pre-existing coupon_repo.get_by_id() (not on CRUDBase) left unchanged (out of scope).
+        try:
+            coupon = self.coupon_repo.get_by_id(db, coupon_id)
 
-        if not coupon:
-            raise NotFoundException("coupon not found")
+            if not coupon:
+                raise NotFoundException("coupon not found")
 
-        return coupon
+            return coupon
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("failed to get coupon id=%s", coupon_id)
+            raise InternalServerException(message="failed to get coupon")
 
     def update(
         self,
@@ -70,42 +98,63 @@ class CouponService:
         coupon_id: int,
         coupon_data: CouponUpdate,
     ):
-        coupon = self.coupon_repo.get_by_id(db, coupon_id)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            coupon = self.coupon_repo.get_by_id(db, coupon_id)
 
-        if not coupon:
-            raise NotFoundException("coupon not found")
+            if not coupon:
+                raise NotFoundException("coupon not found")
 
-        if coupon.discount_id:
+            if coupon.discount_id:
 
-            self.discount_repo.update(
+                self.discount_repo.update(
+                    db,
+                    coupon.discount_id,
+                    DiscountUpdate(
+                        percent=coupon_data.percent,
+                        expire_at=coupon_data.expire_at,
+                    ),
+                )
+
+            updated = self.coupon_repo.update(
                 db,
-                coupon.discount_id,
-                DiscountUpdate(
-                    percent=coupon_data.percent,
-                    expire_at=coupon_data.expire_at,
+                coupon_id,
+                CouponCreate(
+                    code=coupon_data.code,
+                    discount_id=coupon.discount_id,
+                    max_usage=coupon_data.max_usage,
+                    user_id=coupon_data.user_id,
                 ),
             )
+            logger.info("coupon updated id=%s", coupon_id)
+            return updated
 
-        return self.coupon_repo.update(
-            db,
-            coupon_id,
-            CouponCreate(
-                code=coupon_data.code,
-                discount_id=coupon.discount_id,
-                max_usage=coupon_data.max_usage,
-                user_id=coupon_data.user_id,
-            ),
-        )
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception("failed to update coupon id=%s", coupon_id)
+            raise InternalServerException(message="failed to update coupon")
 
     def delete(self, db: Session, coupon_id: int):
-        coupon = self.coupon_repo.get_by_id(db, coupon_id)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            coupon = self.coupon_repo.get_by_id(db, coupon_id)
 
-        if not coupon:
-            raise NotFoundException("coupon not found")
+            if not coupon:
+                raise NotFoundException("coupon not found")
 
-        if coupon.discount_id:
-            self.discount_repo.delete(db, coupon.discount_id)
+            if coupon.discount_id:
+                self.discount_repo.delete(db, coupon.discount_id)
 
-        self.coupon_repo.delete(db, coupon_id)
+            self.coupon_repo.delete(db, coupon_id)
 
-        return {"message": "coupon deleted successfully"}
+            logger.info("coupon deleted id=%s", coupon_id)
+            return {"message": "coupon deleted successfully"}
+
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception("failed to delete coupon id=%s", coupon_id)
+            raise InternalServerException(message="failed to delete coupon")

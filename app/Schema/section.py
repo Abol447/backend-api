@@ -7,7 +7,7 @@ from app.Schema.lesson import LessonResponseSection
 class CourseSectionCreate(BaseModel):
     course_id: int
     title: str
-    order_index: int = 1
+    order_index: Optional[int] = None
 
 
 class CourseSectionUpdate(BaseModel):

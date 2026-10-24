@@ -1,18 +1,24 @@
 from sqlalchemy.orm import Session
 from typing import Optional, List
 from app.models.TeacherProfile import TeacherProfile as Teacher
-from app.Schema.teacher import TeacherCreate, TeacherUpdate, teacher_register
+from app.Schema.teacher import TeacherCreate, TeacherUpdate, teacher_register , TeacherUpdateIn
 from app.models.role import Role
 from app.models.user import User
 from app.service.user_service import update_user, UserProfileUpdate
 from app.repositories.base import CRUDBase
-from app.exceptions import NotFoundException, InternalServerException
+from app.exceptions import NotFoundException, InternalServerException ,BadRequestException
 from fastapi import HTTPException
 from app.exceptions import InternalServerException, NotFoundException
 from fastapi import HTTPException
 from app.service.student_service import StudentService
 from app.Schema.student import StudentUpdate
+from app.Schema.user import UserProfileUpdate
+from app.service.user_service import update_user
+import logging
+# [Cline] Added: logging import.
 
+logger = logging.getLogger(__name__)
+# [Cline] Added: module-level logger.
 
 class teacherService:
     def __init__(
@@ -24,14 +30,31 @@ class teacherService:
         self.student_service = student_service
 
     def get_teacher(self, db: Session, teacher_id: int) -> Optional[Teacher]:
-        teacher = db.query(Teacher).filter(Teacher.user_id == teacher_id).first()
-        return self.repo.get(db, teacher.id) if teacher else None
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            teacher = db.query(Teacher).filter(Teacher.user_id == teacher_id).first()
+            return self.repo.get(db, teacher.id) if teacher else None
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("failed to get teacher by user id=%s", teacher_id)
+            raise InternalServerException(message="failed to get teacher")
 
     def get_teachers(self, db: Session) -> List[Teacher]:
-        return self.repo.get_all(db)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            return self.repo.get_all(db)
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("failed to get teachers")
+            raise InternalServerException(message="failed to get teachers")
 
     def create_teacher(self, db: Session, teacher_data: teacher_register) -> Teacher:
         try:
+            national_code  = self.repo.filter_by(db , national_code = teacher_data.national_code )
+            if len(national_code) > 0 :
+                raise BadRequestException("معلمی با این کد ملی ثبت شده است")
             teacher = self.repo.create(
                 db,
                 TeacherCreate(
@@ -42,6 +65,7 @@ class teacherService:
             )
             user = db.query(User).filter(User.id == teacher.user_id).first()
             if user:
+                user.email = teacher_data.email
                 teacher_role = db.query(Role).filter(Role.name == "teacher").first()
                 if teacher_role:
                     user.role_id = teacher_role.id
@@ -67,24 +91,51 @@ class teacherService:
         except HTTPException:
             raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to create teacher")
             raise InternalServerException("failed to create teacher: " + str(e))
 
     def update_teacher(
-        self, db: Session, teacher_id: int, teacher_data: TeacherUpdate
+        self, db: Session, teacher_id: int, teacher_data: TeacherUpdateIn
     ) -> Optional[Teacher]:
-        teacher = db.query(Teacher).filter(Teacher.user_id == teacher_id).first()
-        db_teacher = self.repo.get(db, teacher.id) if teacher else None
-        if not db_teacher:
-            return None
-        update_data = teacher_data.model_dump(exclude_unset=True)
-        return self.repo.update(db, db_teacher, update_data)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            teacher_update_info = TeacherUpdate(bio=teacher_data.bio , national_code=teacher_data.national_code , education= teacher_data.education)
+            user_update = UserProfileUpdate(phone_number=teacher_data.phone_number  , birthday= teacher_data.birthday , name=teacher_data.name , last_name=teacher_data.last_name)
+
+            teacher = db.query(Teacher).filter(Teacher.user_id == teacher_id).first()
+            db_teacher = self.repo.get(db, teacher.id) if teacher else None
+            if not db_teacher:
+                logger.warning("update_teacher: teacher for user id=%s not found", teacher_id)
+                return None
+            update_data = teacher_data.model_dump(exclude_unset=True)
+            update_user(user_data=user_update , db=db , user_id=teacher.user_id)
+            teacher = self.repo.update(db, db_teacher, teacher_update_info)
+            logger.info("teacher updated for user id=%s", teacher_id)
+            return teacher
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception("failed to update teacher for user id=%s", teacher_id)
+            raise InternalServerException(message="failed to update teacher")
 
     def delete_teacher(self, db: Session, teacher_id: int) -> bool:
-        db_teacher = self.repo.get(db, teacher_id)
-        if not db_teacher:
-            return False
-        return self.repo.delete(db, db_teacher)
+        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
+        try:
+            db_teacher = self.repo.get(db, teacher_id)
+            if not db_teacher:
+                logger.warning("delete_teacher: teacher id=%s not found", teacher_id)
+                return False
+            self.repo.delete(db, db_teacher)
+            logger.info("teacher deleted id=%s", teacher_id)
+            return True
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception("failed to delete teacher id=%s", teacher_id)
+            raise InternalServerException(message="failed to delete teacher")
 
     def get_teacher_by_user_id(self, db: Session, user_id: int):
         try:
@@ -95,5 +146,6 @@ class teacherService:
         except HTTPException:
             raise
         except Exception as e:
-            print(e)
+            # [Cline] Changed: replaced print(e) with logger.exception.
+            logger.exception("failed to get teacher by user id=%s", user_id)
             raise InternalServerException()
