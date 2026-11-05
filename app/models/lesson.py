@@ -26,6 +26,23 @@ class Lesson(Base):
         nullable=True,
     )
 
+    # شناسه‌ی ویدیوی رمزشده (همون اسم پوشه توی storage/videos/)
+    video_id: Mapped[str | None] = mapped_column(
+        String(64),
+        unique=True,
+        index=True,
+        nullable=True,
+    )
+
+    # none | processing | ready | failed
+    video_status: Mapped[str] = mapped_column(
+        String(20),
+        default="none",
+        server_default="none",
+        nullable=False,
+    )
+
+    # قدیمی: دیگه استفاده نمی‌شه. بعد از مهاجرت داده‌ها می‌تونی حذفش کنی.
     video_url: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,

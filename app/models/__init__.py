@@ -16,6 +16,7 @@ from .payment import Payment
 from .hero_section import HeroSection
 from .discount import Discount
 from .discount_course import DiscountCourse
-from .coupon import Coupon 
+from .coupon import Coupon
 from .coupon_usage import CouponUsage
 from .course_file import CourseFile
+from .TeacherRequest import TeacherRequest

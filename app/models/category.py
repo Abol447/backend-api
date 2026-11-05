@@ -13,20 +13,12 @@ class Category(Base):
 
     slug = Column(String(100), unique=True, nullable=False)
 
+    icon = Column(String(255), nullable=True)
+
     parent_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
 
-    parent = relationship(
-        "Category",
-        remote_side=[id],
-        back_populates="children"
-    )
+    parent = relationship("Category", remote_side=[id], back_populates="children")
 
-    children = relationship(
-        "Category",
-        back_populates="parent"
-    )
+    children = relationship("Category", back_populates="parent")
 
-    courses = relationship(
-        "Course",
-        back_populates="category"
-    )
+    courses = relationship("Course", back_populates="category")

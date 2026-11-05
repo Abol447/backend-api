@@ -4,8 +4,9 @@ from pydantic import BaseModel
 from sqlalchemy.orm import DeclarativeBase
 
 ModelType = TypeVar("ModelType", bound=DeclarativeBase)
-CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
-UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
+CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel, default=BaseModel)
+
+UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel, default=BaseModel)
 
 
 class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
@@ -19,7 +20,9 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     def get(self, db: Session, id: int) -> Optional[ModelType]:
         return (
             db.query(self.model)
-            .filter(self.model.id == id, getattr(self.model, "is_deleted", False) == False)
+            .filter(
+                self.model.id == id, getattr(self.model, "is_deleted", False) == False
+            )
             .first()
         )
 
@@ -36,14 +39,16 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     # -------------------------
     # CREATE
     # -------------------------
-    def create(self, db: Session, obj_in: CreateSchemaType , auto_commit : bool = True) -> ModelType:
+    def create(
+        self, db: Session, obj_in: CreateSchemaType, auto_commit: bool = True
+    ) -> ModelType:
         db_obj = self.model(**obj_in.model_dump())
 
         db.add(db_obj)
-        if auto_commit : 
+        if auto_commit:
             db.commit()
             db.refresh(db_obj)
-        else : 
+        else:
             db.flush()
         return db_obj
 
@@ -51,10 +56,7 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     # UPDATE (SAFE PATCH STYLE)
     # -------------------------
     def update(
-        self,
-        db: Session,
-        db_obj: ModelType,
-        obj_in: UpdateSchemaType | Dict[str, Any]
+        self, db: Session, db_obj: ModelType, obj_in: UpdateSchemaType | Dict[str, Any]
     ) -> ModelType:
 
         data = (
@@ -98,7 +100,9 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     def restore(self, db: Session, id: int) -> Optional[ModelType]:
         obj = (
             db.query(self.model)
-            .filter(self.model.id == id, getattr(self.model, "is_deleted", False) == True)
+            .filter(
+                self.model.id == id, getattr(self.model, "is_deleted", False) == True
+            )
             .first()
         )
 

@@ -11,10 +11,10 @@ from app.exceptions import (
     ForbiddenException
 )
 import logging
-# [Cline] Added: logging import.
+
 
 logger = logging.getLogger(__name__)
-# [Cline] Added: module-level logger.
+
 
 
 class CourseReviewService:

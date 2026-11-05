@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.exceptions import InternalServerException, NotFoundException
 from app.models.section import CourseSection
 from app.repositories.base import CRUDBase
-from app.Schema.section import CourseSectionCreate, CourseSectionUpdate
+from app.Schema.section import CourseSectionCreate, CourseSectionUpdate , UpdateOrder
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class SectionService:
     def delete_section(self, db: Session, section_id: int):
         try:
             db_section = self.get_section(db, section_id)
-            result = self.repo.delete(db, db_section)
+            result = self.repo.delete(db, section_id)
             logger.info("section deleted id=%s", section_id)
             return result
         except HTTPException:
@@ -92,3 +92,17 @@ class SectionService:
                 "failed to get sections by course id=%s", course_id
             )
             raise InternalServerException(message="Failed to get sections")
+
+    def update_order(self , db :Session , order_data : list[UpdateOrder]):
+        try :
+            arr = []
+            for i in order_data :
+                arr.append(self.update_section(db , i.id , CourseSectionUpdate(order_index=i.order_index)))
+            return arr
+        except HTTPException : 
+            raise
+        except Exception as e :
+            logger.exception(
+                "failed to update sections orders"
+            )
+            raise InternalServerException(message="Failed to update sections")

@@ -17,9 +17,10 @@ logger = logging.getLogger(__name__)
 
 
 class cart_service:
-    def __init__(self, cart_repo: CartRepository, coupon_repo: CouponUsageRepository):
+    def __init__(self, cart_repo: CartRepository, coupon_repo: CouponUsageRepository ):
         self.cart_repo = cart_repo
         self.coupon_repo = coupon_repo
+       
 
     def create_cart(self, db: Session, cart_data: CartCreate):
         try:
@@ -88,6 +89,7 @@ class cart_service:
             db.rollback()
             logger.exception("failed to delete cart")
             raise InternalServerException(message="failed to delete cart")
+
 
     # def get_cart_user(self, db: Session, user_id: int):
     #     try:

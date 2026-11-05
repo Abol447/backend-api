@@ -55,7 +55,7 @@ class Course(Base):
     trailer_url = Column(String(255), nullable=True)
 
     is_free = Column(Boolean, default=False)
-
+    
     created_at = Column(DateTime, default=datetime.now)
 
     slug = Column(String(255), index=True)

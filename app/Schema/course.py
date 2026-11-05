@@ -65,12 +65,10 @@ class CourseUpdate(BaseModel):
     banner: Optional[str] = None
     trailer_url: Optional[str] = None
     price: Decimal | None = None
-
+    slug: str | None = None
     is_free: bool | None = None
 
     course_hour: int | None = None
-
-    
 
     @classmethod
     def as_form(
@@ -82,6 +80,7 @@ class CourseUpdate(BaseModel):
         prerequisites: str | None = Form(None),
         price: Decimal | None = Form(None),
         is_free: bool | None = Form(None),
+        slug: str | None = Form(None),
         course_hour: int | None = Form(None),
         status: CourseStatus | None = Form(None),
     ):
@@ -91,6 +90,7 @@ class CourseUpdate(BaseModel):
             category_id=category_id,
             course_level=course_level,
             prerequisites=prerequisites,
+            slug=slug,
             price=price,
             is_free=is_free,
             course_hour=course_hour,
@@ -161,7 +161,8 @@ class RatingItem(BaseModel):
 
 
 class CoursePublished(BaseModel):
-    course_id : int
+    course_id: int
+
 
 class Publish(BaseModel):
-    status : CourseStatus = CourseStatus.published
+    status: CourseStatus = CourseStatus.published

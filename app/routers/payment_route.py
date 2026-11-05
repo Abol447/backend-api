@@ -10,6 +10,7 @@ from app.service.payment_service import PaymentService
 from app.service.cart_service import cart_service
 from app.models.cart import Cart
 from app.Schema.cart import CartCreate , CartUpdate
+from app.routers.cart_router import get_cart_service
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -17,12 +18,11 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 def get_payment_service() -> PaymentService:
     payment_repo = payment_repository()
     coupopn_repo = CouponUsageRepository()
-    return PaymentService(coupon_repo=coupopn_repo , payment_repo= payment_repo)
+    cart_service = get_cart_service()
+    return PaymentService(coupon_repo=coupopn_repo , payment_repo= payment_repo , cart_service=cart_service)
 
 
-def get_cart_service () -> cart_service:
-    repo  = CRUDBase[Cart , CartCreate , CartUpdate] (Cart)
-    return cart_service(repo)
+
 
 @router.post("/", response_model=PaymentOut, status_code=status.HTTP_201_CREATED)
 def create_payment(
@@ -30,9 +30,8 @@ def create_payment(
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
     user : dict = Depends(get_current_user),
-    cart_service : cart_service = Depends(get_cart_service)
 ):
-    return service.create_payment(db, user["sub"] ,  cart_service ,coupon_code.coupon_code )
+    return service.create_payment(db, user["sub"]  ,coupon_code.coupon_code )
 
 
 @router.get("/{payment_id}", response_model=PaymentOut)

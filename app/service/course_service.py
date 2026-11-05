@@ -1,7 +1,7 @@
 from app.repositories.base import CRUDBase
 from app.models.course import Course
 from fastapi import HTTPException
-from app.Schema.course import CourseCreate, CourseUpdate , CoursePublished , CourseStatus
+from app.Schema.course import CourseCreate, CourseUpdate, CoursePublished, CourseStatus
 from app.service.storage.local_storage import LocalStorage
 from app.exceptions import InternalServerException, NotFoundException
 from app.repositories.course_repository import CourseRepository
@@ -14,10 +14,7 @@ from app.service.teacher_service import teacherService
 from app.exceptions import InternalServerException, NotFoundException
 import logging
 
-
-
 logger = logging.getLogger(__name__)
-
 
 
 class CourseService:
@@ -111,10 +108,10 @@ class CourseService:
             )
 
         except HTTPException:
-            # [Cline] Added: re-raise known HTTP errors untouched.
+
             raise
         except Exception as e:
-            # [Cline] Changed: replaced traceback.print_exc()/raise e with logger.exception + InternalServerException.
+
             logger.exception("failed to get courses")
             raise InternalServerException("failed to get courses")
 
@@ -164,8 +161,7 @@ class CourseService:
 
     def update_course(self, db, course_id: int, data: CourseUpdate, banner, trailer):
         try:
-            storage = LocalStorage()
-
+            storage = LocalStorage(allowed_ext={"mp4", "mov", "mkv", "jpg"})
             db_course = self.repo.get(db, course_id)
 
             if not db_course:
@@ -193,7 +189,6 @@ class CourseService:
             logger.exception("Failed to update course id=%s", course_id)
             raise
 
-
     def get_by_teacher_id(self, db, user_id: int):
         try:
             teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
@@ -205,7 +200,6 @@ class CourseService:
             logger.exception("Failed to get courses for user_id=%s", user_id)
             raise
 
-
     def get_course_by_category_id(self, db, category_id):
         try:
             return self.repo.filter_by(db, category_id=category_id)
@@ -213,11 +207,8 @@ class CourseService:
         except HTTPException:
             raise
         except Exception:
-            logger.exception(
-                "Failed to get courses for category_id=%s", category_id
-            )
+            logger.exception("Failed to get courses for category_id=%s", category_id)
             raise
-
 
     def delete_course(self, db, course_id: int):
         try:
@@ -240,17 +231,27 @@ class CourseService:
             logger.exception("Failed to delete course id=%s", course_id)
             raise
 
-
-    def publish_course(self , db , course_data : CoursePublished):
+    def publish_course(self, db, course_data: CoursePublished):
         try:
-            db_course = self.repo.get(db=db , id=course_data.course_id)
+            db_course = self.repo.get(db=db, id=course_data.course_id)
             print("TYPE:", type(db_course))
             print("VALUE:", db_course)
-            course = self.repo.update(db , db_course ,  {"status": CourseStatus.published})
+            course = self.repo.update(db, db_course, {"status": CourseStatus.published})
             logger.info("course published successfuly")
             return course
-        except HTTPException :
+        except HTTPException:
             raise
         except Exception:
             logger.exception("Can't publish course")
             raise InternalServerException("Can't publish course")
+
+    def get_all_corses(self, db, admin_id: int):
+        try:
+            courses = self.repo.get_all(db)
+            logger.info(f"get all courses for admin {admin_id}")
+            return courses
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception(f"can't get all_courses")
+            raise InternalServerException(f"cant get all courses {e}")

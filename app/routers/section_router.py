@@ -1,6 +1,6 @@
 from app.models.section import CourseSection
 from app.repositories.base import CRUDBase
-from app.Schema.section import CourseSectionCreate , CourseSectionResponse , CourseSectionUpdate
+from app.Schema.section import CourseSectionCreate , CourseSectionResponse , CourseSectionUpdate , UpdateOrder
 from app.core.database import get_db
 from app.service.section_service import SectionService
 from fastapi import APIRouter , Depends
@@ -64,3 +64,11 @@ def get_section_by_course_id (
 ):
     return service.filter_by_course_id(db , id)
 
+@router.post("/update_list_order" , response_model= list[CourseSectionResponse])
+def update_section_order(
+
+    data : list[UpdateOrder],
+    service : SectionService = Depends(get_service_section),
+    db : Session = Depends(get_db)
+):
+    return service.update_order(db , data)

@@ -35,3 +35,7 @@ class CourseSectionResponse(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+class UpdateOrder(BaseModel):
+    id : int 
+    order_index: int

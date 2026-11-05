@@ -2,17 +2,20 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import Form
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class LessonCreate(BaseModel):
     section_id: int
     title: str
     content: Optional[str] = None
-    video_url: Optional[str] = None
     is_free: bool = False
     order_index: int = 1
     duration: int = 0
+
+    # فقط سرور پر می‌کنه (توی as_form نیست)
+    video_id: Optional[str] = None
+    video_status: str = "none"
 
     @classmethod
     def as_form(
@@ -33,6 +36,7 @@ class LessonCreate(BaseModel):
             duration=duration,
         )
 
+
 class LessonResponseSection(BaseModel):
     id: int
     title: str
@@ -42,10 +46,10 @@ class LessonResponseSection(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class LessonUpdate(BaseModel):
     title: Optional[str] = None
     content: Optional[str] = None
-    video_url: Optional[str] = None
     is_free: Optional[bool] = None
     order_index: Optional[int] = None
     duration: Optional[int] = None
@@ -73,17 +77,26 @@ class LessonResponse(BaseModel):
     section_id: int
     title: str
     content: Optional[str]
-    video_url: Optional[str]
     is_free: bool
     order_index: int
     duration: int
 
+    video_status: str = "none"
+    # از دیتابیس خونده می‌شه ولی توی خروجی JSON نمی‌ره
+    video_id: Optional[str] = Field(default=None, exclude=True)
+
     created_at: datetime
     updated_at: datetime
 
-    model_config = {
-        "from_attributes": True
-    }
+    @computed_field
+    @property
+    def playlist_url(self) -> Optional[str]:
+        if self.video_id and self.video_status == "ready":
+            return f"/api/videos/{self.video_id}/index.m3u8"
+        return None
 
-class download (BaseModel):
-    lesson_id : int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class download(BaseModel):
+    lesson_id: int
