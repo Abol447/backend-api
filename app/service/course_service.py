@@ -82,6 +82,7 @@ class CourseService:
                 result.append(
                     CourseListResponse(
                         id=course.id,
+                        expire_time=course.expire_time,
                         course_hour=course.course_hour,
                         course_level=course.course_level,
                         slug=course.slug,

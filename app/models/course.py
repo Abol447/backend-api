@@ -55,7 +55,7 @@ class Course(Base):
     trailer_url = Column(String(255), nullable=True)
 
     is_free = Column(Boolean, default=False)
-    
+
     created_at = Column(DateTime, default=datetime.now)
 
     slug = Column(String(255), index=True)
@@ -65,6 +65,8 @@ class Course(Base):
     status = Column(Enum(CourseStatus), default=CourseStatus.draft, nullable=False)
 
     course_hour = Column(Integer, default=0)
+
+    expire_time = Column(DateTime, nullable=True)
 
     teacher = relationship("TeacherProfile", back_populates="courses")
 

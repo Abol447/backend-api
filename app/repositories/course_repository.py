@@ -7,7 +7,13 @@ from app.models.review import CourseReview
 from app.models.course import Course
 from app.models.user import User
 from app.models.section import CourseSection
-from app.Schema.course import CourseCreate, CourseUpdate, TeacherDetail, TeacherOut , CourseStatus
+from app.Schema.course import (
+    CourseCreate,
+    CourseUpdate,
+    TeacherDetail,
+    TeacherOut,
+    CourseStatus,
+)
 from app.repositories.base import CRUDBase
 from sqlalchemy.orm import selectinload
 from app.Schema.course_filter import CourseFilter, CourseSort
@@ -18,6 +24,7 @@ from app.models.discount_course import DiscountCourse
 from sqlalchemy.sql import func
 from app.models.StudentProfile import StudentProfile
 from app.models.course_file import CourseFile
+from datetime import datetime
 
 
 class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
@@ -156,7 +163,9 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
             "rates": rates,
         }
 
-    def get_courses(self, db: Session, filters: CourseFilter , only_published: bool = True):
+    def get_courses(
+        self, db: Session, filters: CourseFilter, only_published: bool = True
+    ):
 
         query = (
             db.query(
@@ -173,6 +182,9 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
             .outerjoin(CourseAccess, Course.id == CourseAccess.course_id)
             .outerjoin(DiscountCourse, DiscountCourse.course_id == Course.id)
             .outerjoin(Discount, DiscountCourse.discount_id == Discount.id)
+            .filter(
+                or_(Course.expire_time > datetime.now(), Course.expire_time.is_(None))
+            )
             .group_by(
                 Course.id,
                 StudentProfile.name,

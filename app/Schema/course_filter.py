@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import Optional
 from app.Schema.common.pagination import PaginationParams
 from pydantic import BaseModel
+from datetime import datetime
 
 # from app.models.course import CourseLevel
 from enum import Enum
@@ -45,6 +46,7 @@ class CourseFilter(PaginationParams):
 class CourseListResponse(BaseModel):
     id: int
     title: str
+    expire_time: Optional[datetime] = None
     course_level: str
     course_hour: int
     banner: str | None = None

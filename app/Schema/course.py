@@ -19,6 +19,7 @@ class CourseCreate(BaseModel):
     banner: Optional[str] = None
     trailer_url: Optional[str] = None
     prerequisites: Optional[str] = None
+    expire_time: Optional[datetime] = None
     price: Decimal = Decimal("0")
     is_free: bool = False
     course_hour: int = 0
@@ -36,6 +37,7 @@ class CourseCreate(BaseModel):
         prerequisites: str = Form(None),
         price: Decimal = Form(0),
         is_free: bool = Form(False),
+        expire_time: datetime = Form(None),
         course_hour: int = Form(0),
     ):
         return cls(
@@ -49,6 +51,7 @@ class CourseCreate(BaseModel):
             prerequisites=prerequisites,
             price=price,
             is_free=is_free,
+            expire_time=expire_time,
             course_hour=course_hour,
         )
 
@@ -67,7 +70,7 @@ class CourseUpdate(BaseModel):
     price: Decimal | None = None
     slug: str | None = None
     is_free: bool | None = None
-
+    expire_time: Optional[datetime] = None
     course_hour: int | None = None
 
     @classmethod
@@ -81,6 +84,7 @@ class CourseUpdate(BaseModel):
         price: Decimal | None = Form(None),
         is_free: bool | None = Form(None),
         slug: str | None = Form(None),
+        expire_time: datetime | None = Form(None),
         course_hour: int | None = Form(None),
         status: CourseStatus | None = Form(None),
     ):
@@ -93,6 +97,7 @@ class CourseUpdate(BaseModel):
             slug=slug,
             price=price,
             is_free=is_free,
+            expire_time=expire_time,
             course_hour=course_hour,
             status=status,
         )
@@ -101,6 +106,7 @@ class CourseUpdate(BaseModel):
 class CourseResponse(BaseModel):
     id: int
     title: str
+    expire_time: Optional[datetime]
     description: Optional[str]
     teacher_id: int
     category_id: Optional[int]

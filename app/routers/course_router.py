@@ -80,7 +80,7 @@ def get_courses_by_category(
     service: CourseService = Depends(get_course_service),
     db: Session = Depends(get_db),
 ):
-    return service.get_by_teacher_id(db, category_id)
+    return service.get_course_by_category_id(db, category_id)
 
 
 @router.get("/{course_id}/access", response_model=bool)
