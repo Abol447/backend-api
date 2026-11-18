@@ -20,3 +20,5 @@ from .coupon import Coupon
 from .coupon_usage import CouponUsage
 from .course_file import CourseFile
 from .TeacherRequest import TeacherRequest
+from .Order import Order
+from .order_item import OrderItem

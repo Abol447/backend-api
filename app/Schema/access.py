@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
+from app.Schema.user import UserOut
 from pydantic import BaseModel
 
 
@@ -20,8 +21,9 @@ class CourseAccessUpdate(BaseModel):
     access_type: AccessType | None = None
 
 
-class courseAccessCount(BaseModel) : 
+class courseAccessCount(BaseModel):
     user_id: int
+
 
 class CourseAccessResponse(BaseModel):
     id: int
@@ -29,6 +31,7 @@ class CourseAccessResponse(BaseModel):
     course_id: int
     access_type: AccessType
     created_at: datetime
+    user: UserOut
 
     class Config:
         from_attributes = True
