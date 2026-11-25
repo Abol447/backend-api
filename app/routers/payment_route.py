@@ -1,37 +1,29 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.dependencies.auth import get_current_user 
+from app.dependencies.auth import get_current_user, require_roles
 from app.core.database import get_db  
 from app.repositories.payment_repository import payment_repository
-from app.repositories.CouponUsage_repository import CouponUsageRepository
-from app.repositories.base import CRUDBase
 from app.Schema.payment import PaymentRequest, PaymentUpdate, PaymentOut 
 from app.service.payment_service import PaymentService  
-from app.service.cart_service import cart_service
-from app.models.cart import Cart
-from app.Schema.cart import CartCreate , CartUpdate
-from app.routers.cart_router import get_cart_service
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
 def get_payment_service() -> PaymentService:
     payment_repo = payment_repository()
-    coupopn_repo = CouponUsageRepository()
-    cart_service = get_cart_service()
-    return PaymentService(coupon_repo=coupopn_repo , payment_repo= payment_repo , cart_service=cart_service)
+    return PaymentService(payment_repo=payment_repo)
 
 
 
 
 @router.post("/", response_model=PaymentOut, status_code=status.HTTP_201_CREATED)
 def create_payment(
-    coupon_code : PaymentRequest,
+    payment_request: PaymentRequest,
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
     user : dict = Depends(get_current_user),
 ):
-    return service.create_payment(db, user["sub"]  ,coupon_code.coupon_code )
+    return service.create_payment(db, int(user["sub"]), payment_request.order_id)
 
 
 @router.get("/{payment_id}", response_model=PaymentOut)
@@ -39,16 +31,18 @@ def get_payment(
     payment_id: int,
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
+    user: dict = Depends(get_current_user),
 ):
-    return service.get_payment(db, payment_id)
+    return service.get_payment(db, payment_id, user["sub"])
 
 
 @router.get("/", response_model=list[PaymentOut])
 def get_payments(
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
+    user: dict = Depends(get_current_user),
 ):
-    return service.get_payments(db)
+    return service.get_payments(db, user["sub"])
 
 
 @router.put("/{payment_id}", response_model=PaymentOut)
@@ -57,6 +51,7 @@ def update_payment(
     payment_data: PaymentUpdate,
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
+    user: dict = Depends(require_roles("admin")),
 ):
     return service.update(db, payment_id, payment_data)
 
@@ -66,5 +61,6 @@ def delete_payment(
     payment_id: int,
     db: Session = Depends(get_db),
     service: PaymentService = Depends(get_payment_service),
+    user: dict = Depends(require_roles("admin")),
 ):
     service.delete(db, payment_id)

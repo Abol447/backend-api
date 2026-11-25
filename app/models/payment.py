@@ -16,16 +16,17 @@ class Payment(Base):
     cart_id = Column(
         Integer,
         ForeignKey("cart.id"),
-        nullable=False,
+        nullable=True,
     )
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=True, index=True)
 
     coupon_id = Column(Integer, ForeignKey("coupons.id"), nullable=True)
 
-    original_amount = Column(DECIMAL(10, 2), nullable=False)
+    original_amount = Column(DECIMAL(18, 2), nullable=False)
 
-    discount_amount = Column(DECIMAL(10, 2), nullable=False, default=0)
+    discount_amount = Column(DECIMAL(18, 2), nullable=False, default=0)
 
-    amount = Column(DECIMAL(10, 2), nullable=False)
+    amount = Column(DECIMAL(18, 2), nullable=False)
 
     status = Column(Enum(PaymentStatus), default=PaymentStatus.PENDING, nullable=False)
 
@@ -36,5 +37,6 @@ class Payment(Base):
     user = relationship("User", back_populates="payments")
 
     cart = relationship("Cart", back_populates="payments")
+    order = relationship("Order", back_populates="payments")
 
     coupon = relationship("Coupon", back_populates="payments")

@@ -2,15 +2,15 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models.course_access import CourseAccess
-from app.repositories.base import CRUDBase
 from app.Schema.access import (
     CourseAccessCreate,
     CourseAccessUpdate,
     CourseAccessResponse,
+    TeacherStudentAccessResponse,
 )
 from app.service.accsess_service import AccessService
 from app.dependencies.auth import require_roles
+from app.repositories.access_repository import AccessRepository
 
 
 router = APIRouter(
@@ -20,8 +20,18 @@ router = APIRouter(
 
 
 def get_access_service():
-    repo = CRUDBase(CourseAccess)
+    repo = AccessRepository()
     return AccessService(repo)
+
+
+@router.get("/teacher/me/students", response_model=list[TeacherStudentAccessResponse])
+def get_teacher_students(
+    course_id: int | None = None,
+    db: Session = Depends(get_db),
+    service: AccessService = Depends(get_access_service),
+    teacher: dict = Depends(require_roles("teacher")),
+):
+    return service.get_teacher_students(db, int(teacher["sub"]), course_id)
 
 
 @router.post("/", response_model=CourseAccessResponse)

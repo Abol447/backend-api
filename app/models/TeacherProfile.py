@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, Date
+from sqlalchemy import Boolean, Column, Integer, String, Text, ForeignKey, Date
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -13,6 +13,8 @@ class TeacherProfile(Base):
     )
 
     national_code = Column(String(10), unique=True, nullable=True, index=True)
+
+    is_verified = Column(Boolean, nullable=False, default=False, server_default="0")
 
     bio = Column(Text, nullable=True)
 

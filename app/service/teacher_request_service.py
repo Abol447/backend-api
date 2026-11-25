@@ -1,3 +1,5 @@
+from sqlalchemy import select
+from app.models.TeacherProfile import TeacherProfile
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from datetime import datetime, timezone
@@ -33,18 +35,35 @@ class TeacherRequestService:
 
     def create_req(self, db: Session, data: TeacherRequestCreate, user_id: int):
         try:
-            teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
+            teacher = self.teacher_service.get_teacher(db, user_id)
             if teacher is None:
                 raise NotFoundException(
                     f"there isn't any teacher with this  user_id {user_id}"
                 )
-            data.teacher_id = teacher.id
-            req = self.repo.create(db, data)
+            if data.request_type == RequestType.VERIFY_TEACHER:
+                teacher = db.scalar(
+                    select(TeacherProfile).where(TeacherProfile.id == teacher.id)
+                    .with_for_update().execution_options(populate_existing=True)
+                )
+                if teacher.is_verified:
+                    raise BadRequestException("Teacher is already verified")
+                if data.course_id is not None:
+                    raise BadRequestException("Verification is for the teacher profile")
+                pending = db.scalar(select(TeacherRequest.id).where(
+                    TeacherRequest.teacher_id == user_id,
+                    TeacherRequest.request_type == RequestType.VERIFY_TEACHER,
+                    TeacherRequest.status == RequestStatus.PENDING,
+                ).limit(1).with_for_update())
+                if pending is not None:
+                    raise BadRequestException("Verification request is already pending")
+            req = self.repo.create(db, data.model_copy(update={"teacher_id": user_id}))
             logger.info(f"request create with id {req.id}")
             return req
         except HTTPException:
+            db.rollback()
             raise
         except Exception as e:
+            db.rollback()
             logger.exception("can't create teacherRequest")
             raise InternalServerException("can't create teacherRequest")
 
@@ -79,14 +98,14 @@ class TeacherRequestService:
 
     def get_teacher_requests(self, db: Session, user_id: int):
         try:
-            teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
+            teacher = self.teacher_service.get_teacher(db, user_id)
 
             if teacher is None:
                 raise NotFoundException(
                     f"there isn't any teacher with this user_id {user_id}"
                 )
 
-            requests = self.repo.filter_by(db, teacher_id=teacher.id)
+            requests = self.repo.filter_by(db, teacher_id=user_id)
 
             return requests
 
@@ -108,65 +127,56 @@ class TeacherRequestService:
             logger.exception("can't get requests by status")
             raise InternalServerException("can't get requests by status")
 
-    from datetime import datetime, timezone
-
     def review_request(self, db: Session, review: TeacherRequestReview, user_id: int):
         try:
-            req = self.repo.get(db, id=review.id)
-
+            req = db.scalar(select(TeacherRequest).where(
+                TeacherRequest.id == review.id
+            ).with_for_update())
             if req is None:
-                raise NotFoundException(
-                    f"there isn't any request with this id {review.id}"
-                )
+                raise NotFoundException("Teacher request")
+            if req.status != RequestStatus.PENDING:
+                raise BadRequestException("Request has already been reviewed")
+            if review.status not in (RequestStatus.APPROVED, RequestStatus.REJECTED):
+                raise BadRequestException("Invalid review status")
 
-            # وضعیت فعلی درخواست در دیتابیس
-            if req.status != RequestStatus.PENDING.value:
-                raise BadRequestException("this request has already been reviewed")
+            if req.request_type == RequestType.VERIFY_TEACHER and review.status == RequestStatus.APPROVED:
+                teacher = db.scalar(select(TeacherProfile).where(
+                    TeacherProfile.user_id == req.teacher_id
+                ))
+                if teacher is None:
+                    raise NotFoundException("Teacher")
+                teacher.is_verified = True
 
-            # وضعیت جدیدی که ادمین می‌فرستد
-            if review.status not in (
-                RequestStatus.APPROVED.value,
-                RequestStatus.REJECTED.value,
-            ):
-                raise BadRequestException("invalid request status")
-
-            update_data = {
-                "status": review.status,
-                "reviewed_by": user_id,
-                "reviewed_at": datetime.now(timezone.utc),
-                "admin_message": review.admin_message,
-            }
-
-            updated_req = self.repo.update(db, db_obj=req, obj_in=update_data)
-            logger.info(f"request {review.id} reviewed by admin {user_id}")
-            return updated_req
-
+            req.status = review.status
+            req.reviewed_by = user_id
+            req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            req.admin_message = review.admin_message
+            db.commit()
+            return req
         except HTTPException:
+            db.rollback()
             raise
-        except Exception as e:
-            logger.exception("can't review teacherRequest")
-            raise InternalServerException("can't review teacherRequest") from e
+        except Exception as exc:
+            db.rollback()
+            logger.exception("Failed to review teacher request")
+            raise InternalServerException("Failed to review teacher request") from exc
 
-        def delete_request(self, db: Session, req_id: int):
-            try:
-                req = self.repo.get(db, id=req_id)
-
-                if req is None:
-                    raise NotFoundException(
-                        f"there isn't any request with this id {req_id}"
-                    )
-
-                if req.status != RequestStatus.pending:
-                    raise BadRequestException("can't delete a reviewed request")
-
-                self.repo.remove(db, id=req_id)
-
-                logger.info(f"request deleted with id {req_id}")
-
-                return {"message": "request deleted successfully"}
-
-            except HTTPException:
-                raise
-            except Exception:
-                logger.exception("can't delete teacherRequest")
-                raise InternalServerException("can't delete teacherRequest")
+    def delete_request(self, db: Session, req_id: int):
+        try:
+            req = db.scalar(select(TeacherRequest).where(
+                TeacherRequest.id == req_id
+            ).with_for_update())
+            if req is None:
+                raise NotFoundException("Teacher request")
+            if req.status != RequestStatus.PENDING:
+                raise BadRequestException("Cannot delete a reviewed request")
+            db.delete(req)
+            db.commit()
+            return {"message": "request deleted successfully"}
+        except HTTPException:
+            db.rollback()
+            raise
+        except Exception as exc:
+            db.rollback()
+            logger.exception("Failed to delete teacher request")
+            raise InternalServerException("Failed to delete teacher request") from exc

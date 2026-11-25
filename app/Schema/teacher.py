@@ -1,3 +1,6 @@
+from decimal import Decimal
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict 
 from datetime import date
 from app.Schema.user import UserOut
@@ -21,6 +24,7 @@ class TeacherUpdateIn(TeacherUpdate) :
     last_name : Optional[str] = None
     name : Optional[str] = None
 class TeacherOut(BaseModel):
+    is_verified: bool
     id: int
     user_id: int
 
@@ -42,3 +46,13 @@ class teacher_register(TeacherCreate):
     email: str
     last_name: str
     first_name: str
+
+
+class TeacherRevenuePoint(BaseModel):
+    date: date
+    revenue: Decimal
+
+
+class TeacherRevenueResponse(BaseModel):
+    total_revenue: Decimal
+    points: list[TeacherRevenuePoint]

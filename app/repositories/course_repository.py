@@ -120,7 +120,7 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
             .options(selectinload(Course.teacher))
         )
 
-        return query
+        return query.all()
 
     def get_review_summary(self, db: Session, course_id: int):
         average = (

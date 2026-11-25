@@ -21,7 +21,8 @@ class PaymentMethod(str, Enum):
 
 
 class PaymentCreate(BaseModel):
-    cart_id: int
+    cart_id: Optional[int] = None
+    order_id: Optional[int] = None
     user_id : int
     coupon_id: Optional[int] = None
     original_amount: Decimal
@@ -30,7 +31,7 @@ class PaymentCreate(BaseModel):
     payment_method: Optional[str] = None
 
 class PaymentRequest(BaseModel):
-    coupon_code: str | None = None
+    order_id: int
 
 class PaymentUpdate(BaseModel):
     status: Optional[PaymentStatus] = None
@@ -41,7 +42,8 @@ class PaymentUpdate(BaseModel):
 class PaymentOut(BaseModel):
     id: int
     user_id: int
-    cart_id: int
+    cart_id: Optional[int] = None
+    order_id: Optional[int] = None
     coupon_id: Optional[int] = None
     original_amount: Decimal
     discount_amount: Decimal

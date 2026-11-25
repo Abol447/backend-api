@@ -72,3 +72,31 @@ def update_section_order(
     db : Session = Depends(get_db)
 ):
     return service.update_order(db , data)
+
+
+@router.get("/{section_id}", response_model=CourseSectionResponse)
+def get_section_by_path_id(
+    section_id: int,
+    db: Session = Depends(get_db),
+    service: SectionService = Depends(get_service_section),
+):
+    return service.get_section(db, section_id)
+
+
+@router.put("/{section_id}", response_model=CourseSectionResponse)
+def update_section_by_path_id(
+    section_id: int,
+    section_data: CourseSectionUpdate,
+    db: Session = Depends(get_db),
+    service: SectionService = Depends(get_service_section),
+):
+    return service.update_section(db, section_id, section_data)
+
+
+@router.delete("/{section_id}", response_model=CourseSectionResponse)
+def delete_section_by_path_id(
+    section_id: int,
+    db: Session = Depends(get_db),
+    service: SectionService = Depends(get_service_section),
+):
+    return service.delete_section(db, section_id)

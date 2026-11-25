@@ -1,4 +1,10 @@
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+
 from sqlalchemy.orm import Session
+
+from app.repositories.OrderRepository import OrderRepository
+from app.Schema.teacher import TeacherRevenuePoint, TeacherRevenueResponse
 from typing import Optional, List
 from app.models.TeacherProfile import TeacherProfile as Teacher
 from app.Schema.teacher import TeacherCreate, TeacherUpdate, teacher_register , TeacherUpdateIn
@@ -149,3 +155,47 @@ class teacherService:
             # [Cline] Changed: replaced print(e) with logger.exception.
             logger.exception("failed to get teacher by user id=%s", user_id)
             raise InternalServerException()
+
+
+    def get_revenue(
+        self, db: Session, user_id: int, start_date: date, end_date: date
+    ) -> TeacherRevenueResponse:
+        day_count = (end_date - start_date).days + 1
+        if not 1 <= day_count <= 366:
+            raise BadRequestException("Date range must cover 1 to 366 days")
+
+        try:
+            teacher = self.get_teacher(db, user_id)
+            if teacher is None:
+                raise NotFoundException("Teacher")
+
+            daily_revenue = {
+                start_date + timedelta(days=offset): Decimal("0.00")
+                for offset in range(day_count)
+            }
+            sales = OrderRepository().get_teacher_sales(
+                db,
+                teacher.id,
+                datetime.combine(start_date, time.min),
+                datetime.combine(end_date, time.max),
+            )
+            for paid_at, coupon_discount, teacher_subtotal, order_subtotal in sales:
+                coupon_share = Decimal("0.00")
+                if coupon_discount and order_subtotal:
+                    coupon_share = (coupon_discount * teacher_subtotal / order_subtotal).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                daily_revenue[paid_at.date()] += teacher_subtotal - coupon_share
+
+            return TeacherRevenueResponse(
+                total_revenue=sum(daily_revenue.values(), Decimal("0.00")),
+                points=[
+                    TeacherRevenuePoint(date=day, revenue=revenue)
+                    for day, revenue in daily_revenue.items()
+                ],
+            )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("Failed to get revenue for teacher user %s", user_id)
+            raise InternalServerException("Failed to get teacher revenue") from exc

@@ -23,7 +23,7 @@ def get_courses(
 def publish(
     course: CoursePublished,
     db: Session = Depends(get_db),
-    _: dict = Depends(require_roles("teacher")),
+    user: dict = Depends(require_roles("teacher")),
     service: CourseService = Depends(get_course_service),
 ):
-    return service.publish_course(course_data=course, db=db)
+    return service.publish_course(course_data=course, db=db, user_id=int(user["sub"]))

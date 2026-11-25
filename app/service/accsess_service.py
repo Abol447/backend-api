@@ -1,5 +1,6 @@
-from app.models.course_access import CourseAccess
-from app.repositories.base import CRUDBase
+from app.repositories.access_repository import AccessRepository
+from app.models.TeacherProfile import TeacherProfile
+from app.models.course import Course
 from app.Schema.access import CourseAccessCreate, CourseAccessUpdate
 from sqlalchemy.orm import Session
 from app.exceptions import InternalServerException, NotFoundException
@@ -10,9 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 class AccessService:
-    def __init__(
-        self, repo: CRUDBase[CourseAccess, CourseAccessCreate, CourseAccessUpdate]
-    ):
+    def __init__(self, repo: AccessRepository):
         self.repo = repo
 
     def create_access(self, db: Session, access_data: CourseAccessCreate):
@@ -91,3 +90,31 @@ class AccessService:
                 "failed to check access user_id=%s course_id=%s", user_id, course_id
             )
             raise InternalServerException(message="failed to check access")
+
+    def get_teacher_students(
+        self, db: Session, teacher_user_id: int, course_id: int | None = None
+    ):
+        try:
+            teacher = (
+                db.query(TeacherProfile)
+                .filter(TeacherProfile.user_id == teacher_user_id)
+                .first()
+            )
+            if teacher is None:
+                raise NotFoundException("Teacher")
+
+            if course_id is not None:
+                owned_course = (
+                    db.query(Course.id)
+                    .filter(Course.id == course_id, Course.teacher_id == teacher.id)
+                    .first()
+                )
+                if owned_course is None:
+                    raise NotFoundException("Course")
+
+            return self.repo.get_teacher_student(db, teacher.id, course_id)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("failed to list students for teacher user id=%s", teacher_user_id)
+            raise InternalServerException(message="failed to list teacher students") from exc

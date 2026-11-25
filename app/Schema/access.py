@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 
 from app.Schema.user import UserOut
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class AccessType(str, Enum):
@@ -35,3 +35,16 @@ class CourseAccessResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class TeacherStudentAccessResponse(BaseModel):
+    id: int
+    user_id: int
+    course_id: int
+    course_title: str
+    name: str | None = None
+    last_name: str | None = None
+    birthday: datetime | None = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

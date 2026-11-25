@@ -9,7 +9,7 @@ from app.Schema.request import (
     RequestStatus,
 )
 from app.service.teacher_request_service import TeacherRequestService
-from app.service.teacher_service import teacherService
+from app.routers.teacher_router import get_teacher_service
 from app.repositories.base import CRUDBase
 from app.exceptions import (
     BadRequestException,
@@ -28,7 +28,8 @@ router = APIRouter(prefix="/teacher-requests", tags=["Teacher Requests"])
 
 repo = CRUDBase(TeacherRequest)
 
-service = TeacherRequestService(repo=repo, teacher_service=teacherService)
+def get_request_service(teacher_service=Depends(get_teacher_service)):
+    return TeacherRequestService(repo=repo, teacher_service=teacher_service)
 
 
 def check_admin(user: dict):
@@ -40,6 +41,7 @@ def check_admin(user: dict):
 def create_request(
     data: TeacherRequestCreate,
     db: Session = Depends(get_db),
+    service: TeacherRequestService = Depends(get_request_service),
     user: dict = Depends(require_roles("teacher")),
 ):
     return service.create_req(db, data, int(user["sub"]))
@@ -47,6 +49,7 @@ def create_request(
 
 @router.get("/me")
 def get_my_requests(
+    service: TeacherRequestService = Depends(get_request_service),
     db: Session = Depends(get_db), user: dict = Depends(require_roles("teacher"))
 ):
     return service.get_teacher_requests(db, int(user["sub"]))
@@ -54,7 +57,8 @@ def get_my_requests(
 
 @router.get("/admin/all")
 def get_all_requests(
-    db: Session = Depends(get_db), user: dict = Depends(require_roles("admin"))
+    db: Session = Depends(get_db), user: dict = Depends(require_roles("admin")),
+    service: TeacherRequestService = Depends(get_request_service)
 ):
     check_admin(user)
 
@@ -64,6 +68,7 @@ def get_all_requests(
 @router.get("/admin/status/{request_status}")
 def get_requests_by_status(
     request_status: RequestStatus,
+    service: TeacherRequestService = Depends(get_request_service),
     db: Session = Depends(get_db),
     user: dict = Depends(require_roles("admin")),
 ):
@@ -75,15 +80,20 @@ def get_requests_by_status(
 @router.get("/{req_id}")
 def get_request_by_id(
     req_id: int,
+    service: TeacherRequestService = Depends(get_request_service),
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(["admin", "teacher"])),
+    user: dict = Depends(require_roles("admin", "teacher")),
 ):
-    return service.get_req_by_id(db, req_id)
+    req = service.get_req_by_id(db, req_id)
+    if user["role"] != "admin" and req.teacher_id != int(user["sub"]):
+        raise NotFoundException("Teacher request")
+    return req
 
 
 @router.put("/admin/review")
 def review_request(
     review: TeacherRequestReview,
+    service: TeacherRequestService = Depends(get_request_service),
     db: Session = Depends(get_db),
     user: dict = Depends(require_roles("admin")),
 ):
@@ -95,6 +105,7 @@ def review_request(
 @router.delete("/admin/{req_id}")
 def delete_request(
     req_id: int,
+    service: TeacherRequestService = Depends(get_request_service),
     db: Session = Depends(get_db),
     user: dict = Depends(require_roles("admin")),
 ):

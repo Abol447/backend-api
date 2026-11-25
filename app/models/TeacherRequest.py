@@ -10,6 +10,7 @@ class RequestType(str, Enum):
     EDIT_COURSE = "edit_course"
     DELETE_COURSE = "delete_course"
     OTHER = "other"
+    VERIFY_TEACHER = "verify_teacher"
 
 
 class RequestStatus(str, Enum):

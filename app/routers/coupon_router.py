@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from app.models.discount import Discount
 from app.models.coupon import Coupon
 from app.core.database import get_db
+from app.dependencies.auth import get_current_user
+from app.Schema.coupon import CouponApplicationResponse, CouponApply
 from app.service.coupon_service import CouponService
 from app.Schema.coupon import CouponCreate, CouponOut , CouponBase , CouponUpdate
 
@@ -20,6 +22,17 @@ def get_coupon_service () :
     discount_repo = CRUDBase(Discount)
     coupon_repo = CRUDBase(Coupon)
     return CouponService(discount_repo , coupon_repo)
+
+
+@router.post("/orders/{order_id}/apply", response_model=CouponApplicationResponse)
+def apply_coupon(
+    order_id: int,
+    data: CouponApply,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
+    service: CouponService = Depends(get_coupon_service),
+):
+    return service.apply_to_order(db, order_id, int(user["sub"]), data.code)
 
 
 @router.post(

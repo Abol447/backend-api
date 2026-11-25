@@ -1,3 +1,5 @@
+from datetime import date
+
 from app.core.database import get_db
 from sqlalchemy.orm import Session
 from app.dependencies.auth import get_current_user, require_roles
@@ -5,6 +7,7 @@ from app.service.teacher_service import teacherService
 from app.models.TeacherProfile import TeacherProfile
 from app.Schema.teacher import (
     TeacherCreate,
+    TeacherRevenueResponse,
     TeacherOut,
     TeacherUpdate,
     TeacherUpdateIn ,
@@ -96,3 +99,14 @@ def get_teachers(
     _: dict = Depends(require_roles("admin")),
 ):
     return service.get_teachers(db)
+
+
+@router.get("/me/revenue", response_model=TeacherRevenueResponse)
+def get_teacher_revenue(
+    start_date: date,
+    end_date: date,
+    service: teacherService = Depends(get_teacher_service),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_roles("teacher")),
+):
+    return service.get_revenue(db, current_user["sub"], start_date, end_date)

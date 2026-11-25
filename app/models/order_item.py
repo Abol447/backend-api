@@ -1,5 +1,6 @@
+from sqlalchemy.orm import relationship
 from app.core.database import Base
-from sqlalchemy import Column, Integer, ForeignKey
+from sqlalchemy import Column, Integer, ForeignKey, Numeric
 
 
 class OrderItem(Base):
@@ -11,8 +12,15 @@ class OrderItem(Base):
 
     course_id = Column(Integer, ForeignKey("courses.id"), nullable=False)
 
-    price = Column(Integer, nullable=False)
+    price = Column(Numeric(18, 2), nullable=False)
 
-    discount_amount = Column(Integer, default=0, nullable=False)
+    discount_amount = Column(Numeric(18, 2), default=0, nullable=False)
 
-    final_price = Column(Integer, nullable=False)
+    final_price = Column(Numeric(18, 2), nullable=False)
+
+
+    course = relationship("Course", lazy="noload")
+
+    @property
+    def course_title(self) -> str | None:
+        return self.course.title if self.course is not None else None

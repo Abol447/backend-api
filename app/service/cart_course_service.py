@@ -16,31 +16,8 @@ class CartCourseService :
         self.repo = repo
 
     def create_cart_course (self , db : Session , course_id :  cart_item , user_id : int , cart_service : cart_service):
-        try : 
-            cart_id  = cart_service.get_cart_by_user_id(db , user_id).id
-            cart_item = self.repo.filter_by(db,
-                cart_id = cart_id ,
-                course_id = course_id.course_id
-            )
-            if cart_item : 
-                raise BadRequestException("course is already in cart")
-            cart_course_data = CartCourseCreate(
-                course_id= course_id.course_id ,
-                cart_id= cart_id
+        return cart_service.add_course(db, user_id, course_id.course_id)
 
-            )
-            result = self.repo.create(db , cart_course_data)
-            logger.info("cart course created cart_id=%s course_id=%s", cart_id, course_id.course_id)
-            return result
-        except HTTPException :
-            raise
-        except Exception as e :
-            # [Cline] Changed: replaced print(e) with logger.exception and added rollback.
-            db.rollback()
-            logger.exception("failed to create cart course")
-            raise InternalServerException(
-                message="failed to create cart course"
-            )
     def get_cart_courses (self , db : Session):
         try : 
             cart_courses = self.repo.get_all(db)

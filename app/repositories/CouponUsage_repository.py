@@ -7,22 +7,20 @@ from app.models.discount import Discount
 from app.models.coupon_usage import CouponUsage
 from app.Schema.CouponUsage import CouponUsageCreate ,CouponUsageUpdate
 from app.exceptions import BadRequestException
-from datetime import datetime
+from datetime import datetime, timezone
 
 class CouponUsageRepository (CRUDBase[CouponUsage , CouponUsageCreate , CouponUsageUpdate]):
     
     def __init__(self):
         super().__init__(CouponUsage)
 
-    from datetime import datetime
-
-
-    def create_coupon_usage(
+    def validate_coupon(
         self,
         db: Session,
         coupon_code: str,
-        user_id: int
+        user_id: int | str
     ):
+        user_id = int(user_id)
         row = (
             db.query(
                 Coupon,
@@ -52,7 +50,7 @@ class CouponUsageRepository (CRUDBase[CouponUsage , CouponUsageCreate , CouponUs
 
         coupon, discount, total_usage = row
 
-        if discount.expire_at < datetime.now():
+        if discount.expire_at <= datetime.now(timezone.utc).replace(tzinfo=None):
             raise BadRequestException("Coupon expired")
 
         if coupon.user_id is not None and coupon.user_id != user_id:
@@ -73,12 +71,16 @@ class CouponUsageRepository (CRUDBase[CouponUsage , CouponUsageCreate , CouponUs
         if used_before:
             raise BadRequestException("You have already used this coupon")
 
+        return coupon, discount
+
+    def create_coupon_usage(self, db: Session, coupon_code: str, user_id: int):
+        coupon, discount = self.validate_coupon(db, coupon_code, user_id)
         usage = CouponUsageCreate(
             coupon_id=coupon.id,
             user_id=user_id
         )
 
-        self.create(db, usage)
+        self.create(db, usage, auto_commit=False)
 
         return {
             "percent": discount.percent,

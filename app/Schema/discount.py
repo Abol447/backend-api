@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 
@@ -26,7 +26,9 @@ class DiscountUpdate(BaseModel):
     
 
 
-class discount_coupon_out (BaseModel) : 
+class discount_coupon_out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     percent : Decimal 
     expire_at: datetime
     

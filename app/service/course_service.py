@@ -232,11 +232,13 @@ class CourseService:
             logger.exception("Failed to delete course id=%s", course_id)
             raise
 
-    def publish_course(self, db, course_data: CoursePublished):
+    def publish_course(self, db, course_data: CoursePublished, user_id: int):
         try:
             db_course = self.repo.get(db=db, id=course_data.course_id)
-            print("TYPE:", type(db_course))
-            print("VALUE:", db_course)
+            if db_course is None or db_course.teacher.user_id != user_id:
+                raise HTTPException(status_code=404, detail="Course not found")
+            if not db_course.teacher.is_verified:
+                raise HTTPException(status_code=403, detail="Teacher verification required")
             course = self.repo.update(db, db_course, {"status": CourseStatus.published})
             logger.info("course published successfuly")
             return course
