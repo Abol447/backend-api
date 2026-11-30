@@ -6,6 +6,7 @@ from app.exceptions import BadRequestException , InternalServerException
 from app.service.storage.local_storage import LocalStorage
 from fastapi import HTTPException
 from app.dependencies.file_validation import validate_pdf
+from app.service.course_publication import mark_published_course_draft
 import logging
 # [Cline] Added: logging import.
 
@@ -26,6 +27,7 @@ class CourseFile_service  :
               storage = LocalStorage()
               validate_pdf(file_url)
               file_data.file_url = storage.save(file_url , "uploads")
+              mark_published_course_draft(db, file_data.course_id)
               result = self.repo.create(db, file_data)
               logger.info("course file created id=%s", result.id)
               return result
@@ -62,6 +64,7 @@ class CourseFile_service  :
             if result.file_url:
                 storage.delete(result.file_url)
 
+            mark_published_course_draft(db, result.course_id)
             self.repo.delete(db, CourseFile_id)
 
             logger.info(

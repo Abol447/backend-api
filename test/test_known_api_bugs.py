@@ -9,7 +9,6 @@ from fastapi import BackgroundTasks
 pytestmark = pytest.mark.usefixtures("api")
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError, reason="Update omits background tasks")
 def test_lesson_update_passes_background_tasks():
     from app.routers.lesson import update_lesson
     from app.service.lesson_service import LessonService
@@ -42,7 +41,6 @@ def test_lesson_download_handles_missing_video(tmp_path):
     assert error.value.status_code == 404
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError, reason="Anonymous wishlist indexes None")
 def test_anonymous_wishlist_is_handled():
     from fastapi import HTTPException
     from app.routers.wishlist_router import get_wishlists_by_user
@@ -55,7 +53,6 @@ def test_anonymous_wishlist_is_handled():
         assert result == []
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="Admin path is missing a slash")
 def test_admin_course_list_path():
     from app.routers.admin.course_router import router
 
@@ -74,7 +71,6 @@ def test_section_id_is_a_path_parameter():
     assert {"GET", "PUT", "DELETE"} <= methods
 
 
-@pytest.mark.xfail(strict=True, raises=AttributeError, reason="Category icon service method is missing")
 def test_category_service_has_icon_delete():
     from app.service.category_service import CategoryService
 
@@ -117,13 +113,14 @@ def test_pending_payment_is_reused(checkout):
     payments.create.assert_not_called()
 
 
-def test_paid_order_records_coupon_and_course_access(checkout):
+def test_paid_order_records_coupon_and_course_access(checkout, monkeypatch):
     from app.Schema.payment import PaymentStatus, PaymentUpdate
     from app.models.Order import OrderStatus
     from app.models.course_access import CourseAccess
     from app.models.coupon_usage import CouponUsage
-
     service, _, db, order = checkout
+    record_payment = Mock()
+    service.transaction_service.record_payment = record_payment
     order.items = [Mock(course_id=5)]
     payment = Mock(
         id=7, order_id=order.id, status=PaymentStatus.PENDING,
@@ -141,6 +138,7 @@ def test_paid_order_records_coupon_and_course_access(checkout):
     assert any(isinstance(call.args[0], CouponUsage) for call in db.add.call_args_list)
     assert any(isinstance(call.args[0], CourseAccess) for call in db.add.call_args_list)
     db.commit.assert_called_once()
+    record_payment.assert_called_once()
 
 
 def test_cart_lookup_handles_a_user_without_a_cart():

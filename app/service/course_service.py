@@ -11,6 +11,7 @@ from math import ceil
 from app.models.course_access import CourseAccess
 from app.Schema.access import CourseAccessCreate, CourseAccessUpdate
 from app.service.teacher_service import teacherService
+from app.service.course_publication import mark_published_course_draft
 from app.exceptions import InternalServerException, NotFoundException
 import logging
 
@@ -71,6 +72,18 @@ class CourseService:
             # [Cline] Changed: replaced print(e) with logger.exception.
             logger.exception("failed to check access")
             raise InternalServerException("failed to check access")
+
+    def get_course_record(self, db, course_id: int) -> Course:
+        try:
+            course = self.repo.get(db, course_id)
+            if course is None:
+                raise NotFoundException(entity="course")
+            return course
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("failed to get course id=%s", course_id)
+            raise InternalServerException(message="failed to get course")
 
     def get_courses(self, db, filter_params: CourseFilter):
         try:
@@ -168,7 +181,11 @@ class CourseService:
             if not db_course:
                 raise NotFoundException("course")
 
-            update_data = data.model_dump(exclude_unset=True)
+            update_data = {
+                key: value
+                for key, value in data.model_dump(exclude_unset=True).items()
+                if value is not None
+            }
 
             if banner:
                 if db_course.banner:
@@ -182,6 +199,8 @@ class CourseService:
 
                 update_data["trailer_url"] = storage.save(trailer, "uploads")
 
+            if update_data:
+                mark_published_course_draft(db, course_id)
             return self.repo.update(db, db_course, update_data)
 
         except HTTPException:
@@ -238,7 +257,10 @@ class CourseService:
             if db_course is None or db_course.teacher.user_id != user_id:
                 raise HTTPException(status_code=404, detail="Course not found")
             if not db_course.teacher.is_verified:
-                raise HTTPException(status_code=403, detail="Teacher verification required")
+                raise HTTPException(
+                    status_code=403,
+                    detail="برای انتشار دوره، ابتدا باید هویت مدرس تأیید شود. درخواست تأیید هویت خود را ثبت کنید.",
+                )
             course = self.repo.update(db, db_course, {"status": CourseStatus.published})
             logger.info("course published successfuly")
             return course

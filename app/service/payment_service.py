@@ -13,13 +13,17 @@ from app.models.course_access import AccessType, CourseAccess
 from app.models.coupon_usage import CouponUsage
 from app.models.payment import Payment
 from app.repositories.payment_repository import payment_repository
+from app.service.teacher_transaction_service import TeacherTransactionService
+from app.models.teacher_transaction import TeacherTransaction
+from app.repositories.base import CRUDBase
 
 logger = logging.getLogger(__name__)
 
 
 class PaymentService:
-    def __init__(self, payment_repo: payment_repository):
+    def __init__(self, payment_repo: payment_repository, transaction_service: TeacherTransactionService | None = None):
         self.payment_repo = payment_repo
+        self.transaction_service = transaction_service or TeacherTransactionService(CRUDBase(TeacherTransaction))
 
     def create_payment(self, db: Session, user_id: int, order_id: int):
         try:
@@ -117,6 +121,8 @@ class PaymentService:
                     raise HTTPException(status_code=400, detail="Transaction ID is required")
                 if payment.amount != order.total_amount or payment.coupon_id != order.coupon_id:
                     raise HTTPException(status_code=409, detail="Payment does not match order")
+                paid_at = datetime.utcnow()
+                self.transaction_service.record_payment(db, order, payment, paid_at)
                 if order.coupon_id is not None:
                     usage = db.scalar(
                         select(CouponUsage).where(
@@ -141,7 +147,7 @@ class PaymentService:
                             access_type=AccessType.PURCHASE,
                         ))
                 order.status = OrderStatus.PAID
-                order.paid_at = datetime.utcnow()
+                order.paid_at = paid_at
                 order.transaction_code = payment.transaction_id
             elif order is not None and payment.status == PaymentStatus.FAILED:
                 order.status = OrderStatus.FAILED

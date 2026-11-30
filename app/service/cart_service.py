@@ -170,8 +170,11 @@ class cart_service:
     def add_course(self, db: Session, user_id: int, course_id: int) -> CartCourse:
         try:
             cart = self._lock_user_cart(db, user_id)
-            if db.get(Course, course_id) is None:
+            course = db.get(Course, course_id)
+            if course is None:
                 raise NotFoundException("Course")
+            if course.is_free:
+                raise BadRequestException("برای دوره رایگان از ثبت‌نام رایگان استفاده کنید")
             if cart is None:
                 cart = self.cart_repo.create(db, CartCreate(user_id=user_id), auto_commit=False)
 

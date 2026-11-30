@@ -7,6 +7,7 @@ from app.exceptions import InternalServerException, NotFoundException
 from app.models.section import CourseSection
 from app.repositories.base import CRUDBase
 from app.Schema.section import CourseSectionCreate, CourseSectionUpdate , UpdateOrder
+from app.service.course_publication import mark_published_course_draft
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,7 @@ class SectionService:
         try:
             sections = self.filter_by_course_id(db=db, course_id=data.course_id)
             data.order_index = max((s.order_index for s in sections), default=-1) + 1
+            mark_published_course_draft(db, data.course_id)
             result = self.repo.create(db, data)
             logger.info("section created id=%s", result.id)
             return result
@@ -58,7 +60,13 @@ class SectionService:
     ):
         try:
             db_section = self.get_section(db, section_id)
-            update_data = data.model_dump(exclude_unset=True)
+            update_data = {
+                key: value
+                for key, value in data.model_dump(exclude_unset=True).items()
+                if value is not None
+            }
+            if update_data:
+                mark_published_course_draft(db, db_section.course_id)
             result = self.repo.update(db, db_section, update_data)
             logger.info("section updated id=%s", section_id)
             return result
@@ -72,6 +80,7 @@ class SectionService:
     def delete_section(self, db: Session, section_id: int):
         try:
             db_section = self.get_section(db, section_id)
+            mark_published_course_draft(db, db_section.course_id)
             result = self.repo.delete(db, section_id)
             logger.info("section deleted id=%s", section_id)
             return result

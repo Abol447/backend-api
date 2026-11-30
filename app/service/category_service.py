@@ -48,7 +48,7 @@ class CategoryService:
         remove_icon(icon_url)
         if category is not None:
             try:
-                self.repo.delete(db, category)
+                self.repo.delete(db, category.id)
             except Exception:
                 db.rollback()
                 logger.exception("failed to undo category creation")
@@ -123,6 +123,27 @@ class CategoryService:
             raise InternalServerException(message="failed to update category")
 
     # ---------- حذف (فایل آیکون هم پاک می‌شه) ----------
+    def delete_category_icon(self, db, category_id: int):
+        try:
+            category = self.repo.get(db, category_id)
+            if category is None:
+                return None
+            old_icon = category.icon
+            if old_icon is None:
+                return category
+            category.icon = None
+            db.commit()
+            db.refresh(category)
+            remove_icon(old_icon)
+            return category
+        except HTTPException:
+            db.rollback()
+            raise
+        except Exception:
+            db.rollback()
+            logger.exception("failed to delete category icon id=%s", category_id)
+            raise InternalServerException(message="failed to delete category icon")
+
     def delete_category(self, db, category_id: int):
         try:
             db_category = self.repo.get(db, category_id)
@@ -131,11 +152,11 @@ class CategoryService:
                 return False
 
             old_icon = db_category.icon
-            result = self.repo.delete(db, db_category)
+            result = self.repo.delete(db, category_id)
             remove_icon(old_icon)
 
             logger.info("category deleted id=%s", category_id)
-            return result
+            return result is not None
         except HTTPException:
             raise
         except Exception:

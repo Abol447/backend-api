@@ -1,6 +1,10 @@
 {
   "app.routers.access_router": [
     [
+      "POST",
+      "/access/courses/{course_id}/free"
+    ],
+    [
       "GET",
       "/access/teacher/me/students"
     ],
@@ -26,6 +30,14 @@
     ]
   ],
   "app.routers.admin.course_router": [
+    [
+      "GET",
+      "/admin/course/courses"
+    ],
+    [
+      "GET",
+      "/admin/course/publish-requests"
+    ],
     [
       "GET",
       "/admin/coursecourses"
@@ -266,6 +278,10 @@
       "/lesson/section/{section_id}"
     ],
     [
+      "PUT",
+      "/lesson/section/{section_id}/order"
+    ],
+    [
       "GET",
       "/lesson/lessons/{lesson_id}/download"
     ],
@@ -443,6 +459,10 @@
   "app.routers.teacher_req_router": [
     [
       "POST",
+      "/teacher-requests/publish/{course_id}"
+    ],
+    [
+      "POST",
       "/teacher-requests/"
     ],
     [
@@ -520,6 +540,20 @@
       "GET",
       "/users/"
     ]
+  ],
+  "app.routers.teacher_payment_profile_router": [
+    ["GET", "/teachers/me/payment-profile"],
+    ["PUT", "/teachers/me/payment-profile"],
+    ["GET", "/teachers/me/payment-profile/contracts"],
+    ["GET", "/teachers/{teacher_id}/payment-profile"],
+    ["GET", "/teachers/{teacher_id}/payment-profile/contracts"],
+    ["POST", "/teachers/{teacher_id}/payment-profile/contracts"],
+    ["PATCH", "/teachers/{teacher_id}/payment-profile"]
+  ],
+  "app.routers.teacher_transaction_router": [
+    ["GET", "/teacher-transactions/"],
+    ["GET", "/teacher-transactions/me"],
+    ["PATCH", "/teacher-transactions/{transaction_id}/settle"]
   ],
   "app.routers.video_router": [
     [

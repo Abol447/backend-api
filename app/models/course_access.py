@@ -11,6 +11,7 @@ class AccessType(str, Enum):
     PURCHASE = "purchase"
     GIFT = "gift"
     ADMIN = "admin"
+    FREE = "free"
 
 
 class CourseAccess(Base):

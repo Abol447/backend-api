@@ -1,6 +1,7 @@
 from enum import Enum
 from sqlalchemy import Column, Integer, ForeignKey, Text, DateTime
 from sqlalchemy import Enum as SQLAlchemyEnum
+from sqlalchemy.orm import relationship
 from app.core.database import Base
 from datetime import datetime
 
@@ -27,6 +28,7 @@ class TeacherRequest(Base):
     teacher_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
     course_id = Column(Integer, ForeignKey("courses.id"), nullable=True)
+    course = relationship("Course")
 
     request_type = Column(SQLAlchemyEnum(RequestType), nullable=False)
 

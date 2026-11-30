@@ -2,6 +2,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.TeacherRequest import RequestType, RequestStatus
+from app.Schema.course import CourseResponse
 
 
 class TeacherRequestCreate(BaseModel):
@@ -36,3 +37,7 @@ class TeacherRequestResponse(BaseModel):
     reviewed_at: datetime | None
     reviewed_by: int | None
     admin_message: str | None
+
+
+class CoursePublicationRequestResponse(TeacherRequestResponse):
+    course: CourseResponse | None

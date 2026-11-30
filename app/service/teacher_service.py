@@ -1,9 +1,10 @@
-from datetime import date, datetime, time, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.repositories.OrderRepository import OrderRepository
+from app.models.teacher_transaction import TeacherTransaction
+from app.service.teacher_transaction_service import TeacherTransactionService
 from app.Schema.teacher import TeacherRevenuePoint, TeacherRevenueResponse
 from typing import Optional, List
 from app.models.TeacherProfile import TeacherProfile as Teacher
@@ -31,9 +32,13 @@ class teacherService:
         self,
         repo: CRUDBase[Teacher, TeacherCreate, TeacherUpdate],
         student_service: StudentService,
+        transaction_service: TeacherTransactionService | None = None,
     ):
         self.repo = repo
         self.student_service = student_service
+        self.transaction_service = transaction_service or TeacherTransactionService(
+            CRUDBase(TeacherTransaction)
+        )
 
     def get_teacher(self, db: Session, teacher_id: int) -> Optional[Teacher]:
         # [Cline] Changed: wrapped in try/except with logging (was unprotected).
@@ -158,34 +163,31 @@ class teacherService:
 
 
     def get_revenue(
-        self, db: Session, user_id: int, start_date: date, end_date: date
+        self, db: Session, user_id: int, start_date: date | None, end_date: date | None
     ) -> TeacherRevenueResponse:
-        day_count = (end_date - start_date).days + 1
-        if not 1 <= day_count <= 366:
-            raise BadRequestException("Date range must cover 1 to 366 days")
-
         try:
             teacher = self.get_teacher(db, user_id)
             if teacher is None:
                 raise NotFoundException("Teacher")
 
+            start_date = start_date or teacher.created_at.date()
+            end_date = end_date or datetime.now(timezone.utc).date()
+            day_count = (end_date - start_date).days + 1
+            if day_count < 1:
+                raise BadRequestException("End date must not be before start date")
+
             daily_revenue = {
                 start_date + timedelta(days=offset): Decimal("0.00")
                 for offset in range(day_count)
             }
-            sales = OrderRepository().get_teacher_sales(
+            transactions = self.transaction_service.list_transactions(
                 db,
-                teacher.id,
-                datetime.combine(start_date, time.min),
-                datetime.combine(end_date, time.max),
+                teacher_id=teacher.id,
+                start_date=start_date,
+                end_date=end_date,
             )
-            for paid_at, coupon_discount, teacher_subtotal, order_subtotal in sales:
-                coupon_share = Decimal("0.00")
-                if coupon_discount and order_subtotal:
-                    coupon_share = (coupon_discount * teacher_subtotal / order_subtotal).quantize(
-                        Decimal("0.01"), rounding=ROUND_HALF_UP
-                    )
-                daily_revenue[paid_at.date()] += teacher_subtotal - coupon_share
+            for transaction in transactions:
+                daily_revenue[transaction.created_at.date()] += transaction.teacher_amount
 
             return TeacherRevenueResponse(
                 total_revenue=sum(daily_revenue.values(), Decimal("0.00")),

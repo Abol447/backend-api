@@ -2,6 +2,7 @@ import logging
 import uuid
 
 from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.exceptions import (
@@ -12,10 +13,12 @@ from app.exceptions import (
 )
 from app.core.storage import private_storage
 from app.models.lesson import Lesson
+from app.models.section import CourseSection
 from app.repositories.base import CRUDBase
-from app.Schema.lesson import LessonCreate, LessonUpdate
+from app.Schema.lesson import LessonCreate, LessonOrderUpdate, LessonUpdate
 from app.service.accsess_service import AccessService
 from app.service.section_service import SectionService
+from app.service.course_publication import mark_published_course_draft
 from app.service.storage.local_storage import LocalStorage
 from app.service.video_tasks import delete_video_files, encrypt_and_cleanup
 
@@ -58,11 +61,18 @@ class LessonService:
             if section is None:
                 raise BadRequestException("فصلی با این مشخصات وجود ندارد ")
 
+            if lesson_data.order_index is None:
+                existing_lessons = self.filter_by_section_id(db, lesson_data.section_id)
+                lesson_data.order_index = max(
+                    (lesson.order_index for lesson in existing_lessons), default=-1
+                ) + 1
+
             raw_url = private_storage.save(video, "raw")
 
             video_id = uuid.uuid4().hex
             lesson_data.video_id = video_id
             lesson_data.video_status = "processing"
+            mark_published_course_draft(db, section.course_id)
             result = self.repo.create(db, lesson_data)
         except HTTPException:
             db.rollback()
@@ -105,12 +115,64 @@ class LessonService:
 
     def filter_by_section_id(self, db: Session, section_id: int):
         try:
-            return self.repo.filter_by(db, section_id=section_id)
+            return db.scalars(
+                select(Lesson)
+                .where(Lesson.section_id == section_id)
+                .order_by(Lesson.order_index, Lesson.id)
+            ).all()
         except HTTPException:
             raise
         except Exception:
             logger.exception("failed to get lessons by section id=%s", section_id)
             raise InternalServerException(message="Failed to get lessons")
+
+    def update_order(
+        self, db: Session, section_id: int, order_data: list[LessonOrderUpdate], user_id: int
+    ) -> list[Lesson]:
+        try:
+            section = db.scalar(
+                select(CourseSection)
+                .where(CourseSection.id == section_id)
+                .with_for_update()
+            )
+            if section is None:
+                raise NotFoundException("Section")
+            if section.course.teacher.user_id != user_id:
+                raise ForbiddenException()
+
+            lessons = list(db.scalars(
+                select(Lesson)
+                .where(Lesson.section_id == section_id)
+                .order_by(Lesson.id)
+                .with_for_update()
+            ))
+            requested_ids = [item.id for item in order_data]
+            requested_positions = [item.order_index for item in order_data]
+            if (
+                len(requested_ids) != len(lessons)
+                or set(requested_ids) != {lesson.id for lesson in lessons}
+                or len(set(requested_ids)) != len(requested_ids)
+                or len(set(requested_positions)) != len(requested_positions)
+            ):
+                raise BadRequestException("ترتیب باید شامل همه ویدیوهای همین فصل با جایگاه‌های یکتا باشد")
+
+            positions = {item.id: item.order_index for item in order_data}
+            changed = any(
+                lesson.order_index != positions[lesson.id] for lesson in lessons
+            )
+            for lesson in lessons:
+                lesson.order_index = positions[lesson.id]
+            if changed:
+                mark_published_course_draft(db, section.course_id)
+            db.commit()
+            return sorted(lessons, key=lambda lesson: (lesson.order_index, lesson.id))
+        except HTTPException:
+            db.rollback()
+            raise
+        except Exception as exc:
+            db.rollback()
+            logger.exception("failed to update lesson order section_id=%s", section_id)
+            raise InternalServerException(message="Failed to update lesson order") from exc
 
     # ---------- ویرایش ----------
     def update_lesson(
@@ -126,7 +188,11 @@ class LessonService:
         try:
             db_lesson = self.get_lesson(db, lesson_id)
             old_video_id = db_lesson.video_id
-            update_data = lesson_data.model_dump(exclude_unset=True)
+            update_data = {
+                key: value
+                for key, value in lesson_data.model_dump(exclude_unset=True).items()
+                if value is not None
+            }
 
             if video:
                 raw_url = private_storage.save(video, "raw")
@@ -134,6 +200,8 @@ class LessonService:
                 update_data["video_id"] = new_video_id
                 update_data["video_status"] = "processing"
 
+            if update_data:
+                mark_published_course_draft(db, db_lesson.section.course_id)
             result = self.repo.update(db, db_lesson, update_data)
         except HTTPException:
             db.rollback()
@@ -161,7 +229,8 @@ class LessonService:
             lesson = self.get_lesson(db, lesson_id)
             video_id = lesson.video_id
 
-            result = self.repo.delete(db, lesson)
+            mark_published_course_draft(db, lesson.section.course_id)
+            result = self.repo.delete(db, lesson.id)
 
             delete_video_files(video_id)
 

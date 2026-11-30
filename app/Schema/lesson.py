@@ -10,7 +10,7 @@ class LessonCreate(BaseModel):
     title: str
     content: Optional[str] = None
     is_free: bool = False
-    order_index: int = 1
+    order_index: int | None = None
     duration: int = 0
 
     # فقط سرور پر می‌کنه (توی as_form نیست)
@@ -24,7 +24,7 @@ class LessonCreate(BaseModel):
         title: str = Form(...),
         content: Optional[str] = Form(None),
         is_free: bool = Form(False),
-        order_index: int = Form(1),
+        order_index: int | None = Form(None),
         duration: int = Form(0),
     ):
         return cls(
@@ -70,6 +70,11 @@ class LessonUpdate(BaseModel):
             order_index=order_index,
             duration=duration,
         )
+
+
+class LessonOrderUpdate(BaseModel):
+    id: int = Field(gt=0)
+    order_index: int = Field(ge=0)
 
 
 class LessonResponse(BaseModel):

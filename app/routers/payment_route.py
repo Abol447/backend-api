@@ -5,13 +5,17 @@ from app.core.database import get_db
 from app.repositories.payment_repository import payment_repository
 from app.Schema.payment import PaymentRequest, PaymentUpdate, PaymentOut 
 from app.service.payment_service import PaymentService  
+from app.routers.teacher_transaction_router import get_teacher_transaction_service
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
 def get_payment_service() -> PaymentService:
     payment_repo = payment_repository()
-    return PaymentService(payment_repo=payment_repo)
+    return PaymentService(
+        payment_repo=payment_repo,
+        transaction_service=get_teacher_transaction_service(),
+    )
 
 
 

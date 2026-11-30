@@ -6,6 +6,8 @@ from app.models.TeacherRequest import TeacherRequest
 from app.Schema.request import (
     TeacherRequestCreate,
     TeacherRequestReview,
+    TeacherRequestResponse,
+    RequestType,
     RequestStatus,
 )
 from app.service.teacher_request_service import TeacherRequestService
@@ -30,6 +32,20 @@ repo = CRUDBase(TeacherRequest)
 
 def get_request_service(teacher_service=Depends(get_teacher_service)):
     return TeacherRequestService(repo=repo, teacher_service=teacher_service)
+
+
+@router.post("/publish/{course_id}", status_code=status.HTTP_201_CREATED, response_model=TeacherRequestResponse)
+def request_course_publication(
+    course_id: int,
+    db: Session = Depends(get_db),
+    service: TeacherRequestService = Depends(get_request_service),
+    user: dict = Depends(require_roles("teacher")),
+):
+    return service.create_req(
+        db,
+        TeacherRequestCreate(course_id=course_id, request_type=RequestType.PUBLISH_COURSE),
+        int(user["sub"]),
+    )
 
 
 def check_admin(user: dict):

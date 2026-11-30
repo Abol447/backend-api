@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Column, Integer, String, Text, ForeignKey, Date
+from datetime import datetime
+
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -19,7 +21,11 @@ class TeacherProfile(Base):
     bio = Column(Text, nullable=True)
 
     education = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     user = relationship("User", back_populates="teacher_profile")
 
     courses = relationship("Course", back_populates="teacher")
+    payment_profiles = relationship(
+        "TeacherPaymentProfile", back_populates="teacher", order_by="TeacherPaymentProfile.id"
+    )

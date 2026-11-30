@@ -45,4 +45,5 @@ class CourseSection(Base):
     lessons = relationship(
         "Lesson",
         back_populates="section",
+        order_by="(Lesson.order_index, Lesson.id)",
     )

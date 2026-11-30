@@ -22,3 +22,5 @@ from .course_file import CourseFile
 from .TeacherRequest import TeacherRequest
 from .Order import Order
 from .order_item import OrderItem
+from .teacher_payment_profile import TeacherPaymentProfile
+from .teacher_transaction import TeacherTransaction

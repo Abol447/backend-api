@@ -6,11 +6,13 @@ from app.Schema.access import (
     CourseAccessCreate,
     CourseAccessUpdate,
     CourseAccessResponse,
+    FreeAccessResponse,
     TeacherStudentAccessResponse,
 )
 from app.service.accsess_service import AccessService
-from app.dependencies.auth import require_roles
+from app.dependencies.auth import get_current_user, require_roles
 from app.repositories.access_repository import AccessRepository
+from app.routers.course_router import get_course_service
 
 
 router = APIRouter(
@@ -21,7 +23,17 @@ router = APIRouter(
 
 def get_access_service():
     repo = AccessRepository()
-    return AccessService(repo)
+    return AccessService(repo, get_course_service())
+
+
+@router.post("/courses/{course_id}/free", response_model=FreeAccessResponse)
+def get_free_access(
+    course_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
+    service: AccessService = Depends(get_access_service),
+):
+    return service.get_free_access(db, int(user["sub"]), course_id)
 
 
 @router.get("/teacher/me/students", response_model=list[TeacherStudentAccessResponse])

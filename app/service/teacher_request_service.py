@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from app.models.TeacherProfile import TeacherProfile
-from sqlalchemy.orm import Session
+from app.models.course import Course, CourseStatus
+from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException
 from datetime import datetime, timezone
 
@@ -56,6 +57,38 @@ class TeacherRequestService:
                 ).limit(1).with_for_update())
                 if pending is not None:
                     raise BadRequestException("Verification request is already pending")
+            elif data.request_type == RequestType.PUBLISH_COURSE:
+                teacher = db.scalar(
+                    select(TeacherProfile)
+                    .where(TeacherProfile.id == teacher.id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+                if not teacher.is_verified:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="برای انتشار دوره، ابتدا باید هویت مدرس تأیید شود. درخواست تأیید هویت خود را ثبت کنید.",
+                    )
+                if data.course_id is None:
+                    raise BadRequestException("شناسه دوره الزامی است")
+                course = db.scalar(
+                    select(Course)
+                    .where(Course.id == data.course_id, Course.teacher_id == teacher.id)
+                    .with_for_update()
+                )
+                if course is None:
+                    raise NotFoundException("course")
+                if course.status != CourseStatus.draft:
+                    raise BadRequestException("فقط دوره پیش‌نویس قابل ارسال برای انتشار است")
+                pending = db.scalar(
+                    select(TeacherRequest.id).where(
+                        TeacherRequest.course_id == course.id,
+                        TeacherRequest.request_type == RequestType.PUBLISH_COURSE,
+                        TeacherRequest.status == RequestStatus.PENDING,
+                    )
+                )
+                if pending is not None:
+                    raise BadRequestException("درخواست انتشار این دوره در انتظار بررسی است")
             req = self.repo.create(db, data.model_copy(update={"teacher_id": user_id}))
             logger.info(f"request create with id {req.id}")
             return req
@@ -127,6 +160,22 @@ class TeacherRequestService:
             logger.exception("can't get requests by status")
             raise InternalServerException("can't get requests by status")
 
+    def get_publish_requests(
+        self, db: Session, status: RequestStatus | None = None
+    ) -> list[TeacherRequest]:
+        try:
+            query = (
+                db.query(TeacherRequest)
+                .options(joinedload(TeacherRequest.course))
+                .filter(TeacherRequest.request_type == RequestType.PUBLISH_COURSE)
+            )
+            if status is not None:
+                query = query.filter(TeacherRequest.status == status)
+            return query.order_by(TeacherRequest.created_at.desc(), TeacherRequest.id.desc()).all()
+        except Exception:
+            logger.exception("failed to list publication requests")
+            raise InternalServerException("failed to list publication requests")
+
     def review_request(self, db: Session, review: TeacherRequestReview, user_id: int):
         try:
             req = db.scalar(select(TeacherRequest).where(
@@ -146,6 +195,18 @@ class TeacherRequestService:
                 if teacher is None:
                     raise NotFoundException("Teacher")
                 teacher.is_verified = True
+
+            if req.request_type == RequestType.PUBLISH_COURSE and review.status == RequestStatus.APPROVED:
+                course = db.scalar(
+                    select(Course).where(Course.id == req.course_id).with_for_update()
+                )
+                if course is None or course.teacher.user_id != req.teacher_id:
+                    raise NotFoundException("course")
+                if not course.teacher.is_verified:
+                    raise BadRequestException("هویت مدرس تأیید نشده است")
+                if course.status != CourseStatus.draft:
+                    raise BadRequestException("دوره دیگر در وضعیت پیش‌نویس نیست")
+                course.status = CourseStatus.published
 
             req.status = review.status
             req.reviewed_by = user_id

@@ -1,14 +1,11 @@
 from datetime import datetime
-from enum import Enum
-
 from app.Schema.user import UserOut
-from pydantic import BaseModel, ConfigDict
+from app.models.course_access import AccessType
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
-class AccessType(str, Enum):
-    PURCHASE = "purchase"
-    GIFT = "gift"
-    MANUAL = "manual"
+def normalize_access_type(value):
+    return AccessType.ADMIN if value == "manual" else value
 
 
 class CourseAccessCreate(BaseModel):
@@ -16,9 +13,19 @@ class CourseAccessCreate(BaseModel):
     course_id: int
     access_type: AccessType = AccessType.PURCHASE
 
+    @field_validator("access_type", mode="before")
+    @classmethod
+    def accept_legacy_manual_type(cls, value):
+        return normalize_access_type(value)
+
 
 class CourseAccessUpdate(BaseModel):
     access_type: AccessType | None = None
+
+    @field_validator("access_type", mode="before")
+    @classmethod
+    def accept_legacy_manual_type(cls, value):
+        return normalize_access_type(value)
 
 
 class courseAccessCount(BaseModel):
@@ -35,6 +42,16 @@ class CourseAccessResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class FreeAccessResponse(BaseModel):
+    id: int
+    user_id: int
+    course_id: int
+    access_type: AccessType
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TeacherStudentAccessResponse(BaseModel):

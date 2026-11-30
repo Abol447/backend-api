@@ -1,4 +1,4 @@
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.repositories.base import CRUDBase
@@ -8,12 +8,38 @@ from app.models.TeacherProfile import TeacherProfile
 from app.models.course import Course
 from app.models.user import User
 from app.models.StudentProfile import StudentProfile
+from app.models.course_access import AccessType
+from app.exceptions import NotFoundException
 
 
 class AccessRepository(CRUDBase[CourseAccess, CourseAccessCreate, CourseAccessUpdate]):
 
     def __init__(self):
         super().__init__(CourseAccess)
+
+    def get_or_create_free_access(
+        self, db: Session, user_id: int, course_id: int
+    ) -> CourseAccess:
+        user = db.scalar(select(User.id).where(User.id == user_id).with_for_update())
+        if user is None:
+            raise NotFoundException(entity="user")
+
+        access = db.scalar(
+            select(CourseAccess).where(
+                CourseAccess.user_id == user_id,
+                CourseAccess.course_id == course_id,
+            )
+        )
+        if access is None:
+            access = CourseAccess(
+                user_id=user_id,
+                course_id=course_id,
+                access_type=AccessType.FREE,
+            )
+            db.add(access)
+        db.commit()
+        db.refresh(access)
+        return access
 
     def get_teacher_student(
         self, db: Session, teacher_id: int, course_id: int | None = None

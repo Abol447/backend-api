@@ -24,6 +24,8 @@ from app.models.role import Role
 from app.models.otp_code import OtpCode
 from app.models.StudentProfile import StudentProfile
 from app.models.TeacherProfile import TeacherProfile
+from app.models.teacher_payment_profile import TeacherPaymentProfile
+from app.models.teacher_transaction import TeacherTransaction
 from app.models.course import Course
 from app.models.payment import Payment
 from app.models.discount import Discount
