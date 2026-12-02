@@ -2,12 +2,10 @@ from fastapi import Depends, APIRouter
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.Schema.course import CourseResponse, CoursePublished
+from app.Schema.course import CourseResponse
 from app.Schema.request import (
     CoursePublicationRequestResponse,
     RequestStatus,
-    RequestType,
-    TeacherRequestCreate,
     TeacherRequestResponse,
 )
 from app.service.course_service import CourseService
@@ -19,7 +17,6 @@ from app.dependencies.auth import require_roles
 router = APIRouter(prefix="/admin/course", tags=["admin"])
 
 
-@router.get("courses", response_model=list[CourseResponse])
 @router.get("/courses", response_model=list[CourseResponse])
 def get_courses(
     db: Session = Depends(get_db),
@@ -41,16 +38,13 @@ def list_publish_requests(
 
 @router.post("/published", response_model=TeacherRequestResponse)
 def publish(
-    course: CoursePublished,
+    course_id: int,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles("teacher")),
+    user: dict = Depends(require_roles("admin")),
     service: TeacherRequestService = Depends(get_request_service),
 ):
-    return service.create_req(
+    return service.approve_course_publication(
         db,
-        TeacherRequestCreate(
-            course_id=course.course_id,
-            request_type=RequestType.PUBLISH_COURSE,
-        ),
-        int(user["sub"]),
+        course_id=course_id,
+        admin_id=int(user["sub"]),
     )

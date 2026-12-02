@@ -168,6 +168,7 @@ class RatingItem(BaseModel):
 
 class CoursePublished(BaseModel):
     course_id: int
+    teacher_id: int
 
 
 class Publish(BaseModel):

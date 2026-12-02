@@ -39,10 +39,6 @@
       "/admin/course/publish-requests"
     ],
     [
-      "GET",
-      "/admin/coursecourses"
-    ],
-    [
       "POST",
       "/admin/course/published"
     ]

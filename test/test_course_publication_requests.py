@@ -88,17 +88,42 @@ def test_publication_request_requires_approval_and_keeps_review_history():
         assert db.get(Course, 10).status == CourseStatus.draft
 
         second = service.create_req(db, request_data, user_id=1)
-        approved = service.review_request(
-            db,
-            TeacherRequestReview(id=second.id, status=RequestStatus.APPROVED),
-            user_id=3,
-        )
+        approved = service.approve_course_publication(db, course_id=10, admin_id=3)
+        assert approved.id == second.id
         assert approved.reviewed_by == 3
         assert db.get(Course, 10).status == CourseStatus.published
         assert len(service.get_publish_requests(db)) == 2
+
+        with pytest.raises(HTTPException) as error:
+            service.approve_course_publication(db, course_id=10, admin_id=3)
+        assert error.value.status_code == 404
 
         with pytest.raises(HTTPException) as error:
             service.create_req(db, request_data, user_id=1)
         assert error.value.status_code == 400
 
     engine.dispose()
+
+
+def test_admin_publish_route_reviews_request(api):
+    from app.routers.admin.course_router import publish, router
+
+    route = next(route for route in router.routes if route.path == "/admin/course/published")
+    role_dependency = next(
+        dependency.call for dependency in route.dependant.dependencies
+        if dependency.name == "user"
+    )
+    assert role_dependency.__closure__[0].cell_contents == ("admin",)
+
+    service = Mock()
+    publish(
+        course_id=10,
+        db=Mock(),
+        user={"sub": "3", "role": "admin"},
+        service=service,
+    )
+    service.approve_course_publication.assert_called_once()
+    assert service.approve_course_publication.call_args.kwargs == {
+        "course_id": 10,
+        "admin_id": 3,
+    }

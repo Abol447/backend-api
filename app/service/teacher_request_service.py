@@ -43,18 +43,25 @@ class TeacherRequestService:
                 )
             if data.request_type == RequestType.VERIFY_TEACHER:
                 teacher = db.scalar(
-                    select(TeacherProfile).where(TeacherProfile.id == teacher.id)
-                    .with_for_update().execution_options(populate_existing=True)
+                    select(TeacherProfile)
+                    .where(TeacherProfile.id == teacher.id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
                 if teacher.is_verified:
                     raise BadRequestException("Teacher is already verified")
                 if data.course_id is not None:
                     raise BadRequestException("Verification is for the teacher profile")
-                pending = db.scalar(select(TeacherRequest.id).where(
-                    TeacherRequest.teacher_id == user_id,
-                    TeacherRequest.request_type == RequestType.VERIFY_TEACHER,
-                    TeacherRequest.status == RequestStatus.PENDING,
-                ).limit(1).with_for_update())
+                pending = db.scalar(
+                    select(TeacherRequest.id)
+                    .where(
+                        TeacherRequest.teacher_id == user_id,
+                        TeacherRequest.request_type == RequestType.VERIFY_TEACHER,
+                        TeacherRequest.status == RequestStatus.PENDING,
+                    )
+                    .limit(1)
+                    .with_for_update()
+                )
                 if pending is not None:
                     raise BadRequestException("Verification request is already pending")
             elif data.request_type == RequestType.PUBLISH_COURSE:
@@ -79,7 +86,9 @@ class TeacherRequestService:
                 if course is None:
                     raise NotFoundException("course")
                 if course.status != CourseStatus.draft:
-                    raise BadRequestException("فقط دوره پیش‌نویس قابل ارسال برای انتشار است")
+                    raise BadRequestException(
+                        "فقط دوره پیش‌نویس قابل ارسال برای انتشار است"
+                    )
                 pending = db.scalar(
                     select(TeacherRequest.id).where(
                         TeacherRequest.course_id == course.id,
@@ -88,7 +97,9 @@ class TeacherRequestService:
                     )
                 )
                 if pending is not None:
-                    raise BadRequestException("درخواست انتشار این دوره در انتظار بررسی است")
+                    raise BadRequestException(
+                        "درخواست انتشار این دوره در انتظار بررسی است"
+                    )
             req = self.repo.create(db, data.model_copy(update={"teacher_id": user_id}))
             logger.info(f"request create with id {req.id}")
             return req
@@ -171,16 +182,40 @@ class TeacherRequestService:
             )
             if status is not None:
                 query = query.filter(TeacherRequest.status == status)
-            return query.order_by(TeacherRequest.created_at.desc(), TeacherRequest.id.desc()).all()
+            return query.order_by(
+                TeacherRequest.created_at.desc(), TeacherRequest.id.desc()
+            ).all()
         except Exception:
             logger.exception("failed to list publication requests")
             raise InternalServerException("failed to list publication requests")
 
+    def approve_course_publication(self, db: Session, course_id: int, admin_id: int):
+        request_id = db.scalar(
+            select(TeacherRequest.id)
+            .where(
+                TeacherRequest.course_id == course_id,
+                TeacherRequest.request_type == RequestType.PUBLISH_COURSE,
+                TeacherRequest.status == RequestStatus.PENDING,
+            )
+            .order_by(TeacherRequest.id.desc())
+            .limit(1)
+        )
+        if request_id is None:
+            raise NotFoundException("Pending publication request")
+
+        return self.review_request(
+            db,
+            TeacherRequestReview(id=request_id, status=RequestStatus.APPROVED),
+            admin_id,
+        )
+
     def review_request(self, db: Session, review: TeacherRequestReview, user_id: int):
         try:
-            req = db.scalar(select(TeacherRequest).where(
-                TeacherRequest.id == review.id
-            ).with_for_update())
+            req = db.scalar(
+                select(TeacherRequest)
+                .where(TeacherRequest.id == review.id)
+                .with_for_update()
+            )
             if req is None:
                 raise NotFoundException("Teacher request")
             if req.status != RequestStatus.PENDING:
@@ -188,15 +223,23 @@ class TeacherRequestService:
             if review.status not in (RequestStatus.APPROVED, RequestStatus.REJECTED):
                 raise BadRequestException("Invalid review status")
 
-            if req.request_type == RequestType.VERIFY_TEACHER and review.status == RequestStatus.APPROVED:
-                teacher = db.scalar(select(TeacherProfile).where(
-                    TeacherProfile.user_id == req.teacher_id
-                ))
+            if (
+                req.request_type == RequestType.VERIFY_TEACHER
+                and review.status == RequestStatus.APPROVED
+            ):
+                teacher = db.scalar(
+                    select(TeacherProfile).where(
+                        TeacherProfile.user_id == req.teacher_id
+                    )
+                )
                 if teacher is None:
                     raise NotFoundException("Teacher")
                 teacher.is_verified = True
 
-            if req.request_type == RequestType.PUBLISH_COURSE and review.status == RequestStatus.APPROVED:
+            if (
+                req.request_type == RequestType.PUBLISH_COURSE
+                and review.status == RequestStatus.APPROVED
+            ):
                 course = db.scalar(
                     select(Course).where(Course.id == req.course_id).with_for_update()
                 )
@@ -224,9 +267,11 @@ class TeacherRequestService:
 
     def delete_request(self, db: Session, req_id: int):
         try:
-            req = db.scalar(select(TeacherRequest).where(
-                TeacherRequest.id == req_id
-            ).with_for_update())
+            req = db.scalar(
+                select(TeacherRequest)
+                .where(TeacherRequest.id == req_id)
+                .with_for_update()
+            )
             if req is None:
                 raise NotFoundException("Teacher request")
             if req.status != RequestStatus.PENDING:
