@@ -8,6 +8,7 @@ from app.dependencies.auth import (
     require_roles,
 )
 from app.models.course_access import CourseAccess
+from app.models.course import CourseStatus
 from app.repositories.base import CRUDBase
 from app.repositories.course_repository import CourseRepository
 from app.routers.teacher_router import get_teacher_service
@@ -67,11 +68,12 @@ def get_my_courses(
 
 @router.get("/teacher/me", response_model=list[CourseResponse])
 def get_teacher_courses(
+    status: CourseStatus | None = None,
     service: CourseService = Depends(get_course_service),
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return service.get_by_teacher_id(db, user["sub"])
+    return service.get_by_teacher_id(db, user["sub"], status)
 
 
 @router.get("/category/{category_id}", response_model=list[CourseResponse])

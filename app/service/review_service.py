@@ -28,7 +28,7 @@ class CourseReviewService:
 
     def create_review(self, db, data: CourseReviewCreate , user_id :int , course_service :CourseService)  :
         try:
-            if  course_service.have_access(db , user_id , data.course_id):
+            if course_service.have_access(db, data.course_id, user_id):
                 if len(self.repo.filter_by(db ,  user_id = user_id , course_id = data.course_id)) > 0 :
                     raise ForbiddenException("you have already commit a riview for this course")
                 data.user_id = user_id

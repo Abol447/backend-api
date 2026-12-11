@@ -60,8 +60,10 @@ class hero_service :
          except Exception as e  : 
               raise InternalServerException ("failed to get hero ")   
 
-    def get_all (self , db : Session ) :      
+    def get_all (self , db : Session, active_only: bool = False) :
         try :
+            if active_only:
+                return self.repo.filter_by(db, is_active=True)
             return self.repo.get_all(db)
         except FastAPIHTTPException :
             # [Cline] Added: re-raise known HTTP errors untouched.
@@ -72,27 +74,22 @@ class hero_service :
             raise InternalServerException ("failed to get all hero_sections")
 
     def delete(self, db, hero_id: int):
-        # [Cline] Changed: wrapped in try/except with logging (was unprotected).
         try :
-            storage = LocalStorage()
-            hero = self.get(db,hero_id)
-            if hero.image :
-                try :
-                    if not storage.delete(hero.image) :
-                        raise InternalServerException("failed to delete hero image")
-                except FastAPIHTTPException :
-                    raise
-                except Exception as e  :
-                    # [Cline] Changed: replaced print(e) with logger.exception.
-                    logger.exception("failed to delete hero image")
-                    raise InternalServerException("failed to delete hero image")
+            hero = self.get(db, hero_id)
+            image_url = hero.image
             result = self.repo.delete(db , hero_id)
             logger.info("hero section deleted id=%s", hero_id)
-            return result
         except FastAPIHTTPException :
             raise
-        except Exception as e  :
-            # [Cline] Changed: added rollback + logger.exception.
+        except Exception :
             db.rollback()
             logger.exception("failed to delete hero section id=%s", hero_id)
             raise InternalServerException(message="failed to delete hero section")
+
+        if image_url:
+            try:
+                if not LocalStorage().delete(image_url):
+                    logger.warning("hero image was not found id=%s url=%s", hero_id, image_url)
+            except Exception:
+                logger.exception("failed to delete hero image id=%s", hero_id)
+        return result

@@ -20,10 +20,11 @@ def get_hero_service ():
 
 @router.get("/", response_model=list[HeroResponse])
 def get_all_heroes(
+    active_only: bool = False,
     db: Session = Depends(get_db),
     hero_service : hero_service = Depends(get_hero_service)
 ):
-    return hero_service.get_all(db)
+    return hero_service.get_all(db, active_only=active_only)
 
 
 @router.get("/{hero_id}", response_model=HeroResponse)
@@ -72,8 +73,9 @@ def update_hero(
 def delete_hero(
     hero_id: int,
     db: Session = Depends(get_db),
+    service: hero_service = Depends(get_hero_service),
 ):
-    hero_service.delete(db, hero_id)
+    service.delete(db, hero_id)
 
     return {
         "message": "Hero deleted successfully."

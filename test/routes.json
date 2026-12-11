@@ -294,6 +294,9 @@
       "/lesson/{lesson_id}"
     ]
   ],
+  "app.routers.notification_router": [
+    ["POST", "/notifications/"]
+  ],
   "app.routers.order_item_router": [
     ["GET", "/order/{order_id}/items"],
     ["GET", "/order/{order_id}/items/{item_id}"]

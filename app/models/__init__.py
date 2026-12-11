@@ -24,3 +24,4 @@ from .Order import Order
 from .order_item import OrderItem
 from .teacher_payment_profile import TeacherPaymentProfile
 from .teacher_transaction import TeacherTransaction
+from .notification import Notification

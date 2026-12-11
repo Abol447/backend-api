@@ -91,7 +91,7 @@ class CourseService:
 
             result = []
 
-            for course, firstname, lastname, rating, students, discount in rows:
+            for course, firstname, lastname, rating, review_count, students, discount in rows:
                 result.append(
                     CourseListResponse(
                         id=course.id,
@@ -103,6 +103,7 @@ class CourseService:
                         banner=course.banner,
                         teacher_name=f"{firstname} {lastname}",
                         rating=float(rating) if rating is not None else 0.0,
+                        review_count=review_count or 0,
                         students=students or 0,
                         price=course.price,
                         discount=discount,
@@ -209,10 +210,13 @@ class CourseService:
             logger.exception("Failed to update course id=%s", course_id)
             raise
 
-    def get_by_teacher_id(self, db, user_id: int):
+    def get_by_teacher_id(self, db, user_id: int, status: CourseStatus | None = None):
         try:
             teacher = self.teacher_service.get_teacher_by_user_id(db, user_id)
-            return self.repo.filter_by(db, teacher_id=teacher.id)
+            filters = {"teacher_id": teacher.id}
+            if status is not None:
+                filters["status"] = status
+            return self.repo.filter_by(db, **filters)
 
         except HTTPException:
             raise

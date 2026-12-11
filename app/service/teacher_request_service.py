@@ -13,6 +13,11 @@ from app.Schema.request import (
     TeacherRequestCreate,
     TeacherRequestReview,
 )
+from app.service.notification_service import (
+    NotificationService,
+    NotificationEventType,
+    NotificationCreate,
+)
 from app.service.teacher_service import teacherService
 from app.exceptions import (
     BadRequestException,
@@ -30,9 +35,11 @@ class TeacherRequestService:
         self,
         repo: CRUDBase[TeacherRequest, TeacherRequestCreate],
         teacher_service: teacherService,
+        notif_service: NotificationService,
     ):
         self.repo = repo
         self.teacher_service = teacher_service
+        self.notif = notif_service
 
     def create_req(self, db: Session, data: TeacherRequestCreate, user_id: int):
         try:
@@ -100,7 +107,17 @@ class TeacherRequestService:
                     raise BadRequestException(
                         "درخواست انتشار این دوره در انتظار بررسی است"
                     )
-            req = self.repo.create(db, data.model_copy(update={"teacher_id": user_id}))
+            req = self.repo.create(
+                db, data.model_copy(update={"teacher_id": user_id}), auto_commit=False
+            )
+            notif = self.notif.create_req(
+                db,
+                NotificationCreate(
+                    req_id=req.id,
+                    event_type=NotificationEventType.REQUEST_CREATED,
+                ),
+            )
+            db.commit()
             logger.info(f"request create with id {req.id}")
             return req
         except HTTPException:
@@ -128,9 +145,13 @@ class TeacherRequestService:
             logger.exception("can't get teacherRequest")
             raise InternalServerException("can't get teacherRequest")
 
-    def get_all_requests(self, db: Session):
+    def get_all_requests(self, db: Session, request_type: RequestType | None = None):
         try:
-            requests = self.repo.get_all(db)
+            requests = (
+                self.repo.filter_by(db, request_type=request_type)
+                if request_type is not None
+                else self.repo.get_all(db)
+            )
 
             return requests
 

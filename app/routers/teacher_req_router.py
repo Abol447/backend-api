@@ -7,6 +7,7 @@ from app.Schema.request import (
     TeacherRequestCreate,
     TeacherRequestReview,
     TeacherRequestResponse,
+    CoursePublicationRequestResponse,
     RequestType,
     RequestStatus,
 )
@@ -18,6 +19,7 @@ from app.exceptions import (
     NotFoundException,
     InternalServerException,
 )
+from app.routers.notification_router import get_notification_service
 
 from app.dependencies.auth import require_roles
 
@@ -30,11 +32,20 @@ router = APIRouter(prefix="/teacher-requests", tags=["Teacher Requests"])
 
 repo = CRUDBase(TeacherRequest)
 
+
 def get_request_service(teacher_service=Depends(get_teacher_service)):
-    return TeacherRequestService(repo=repo, teacher_service=teacher_service)
+    return TeacherRequestService(
+        repo=repo,
+        teacher_service=teacher_service,
+        notif_service=get_notification_service(),
+    )
 
 
-@router.post("/publish/{course_id}", status_code=status.HTTP_201_CREATED, response_model=TeacherRequestResponse)
+@router.post(
+    "/publish/{course_id}",
+    status_code=status.HTTP_201_CREATED,
+    response_model=TeacherRequestResponse,
+)
 def request_course_publication(
     course_id: int,
     db: Session = Depends(get_db),
@@ -43,7 +54,9 @@ def request_course_publication(
 ):
     return service.create_req(
         db,
-        TeacherRequestCreate(course_id=course_id, request_type=RequestType.PUBLISH_COURSE),
+        TeacherRequestCreate(
+            course_id=course_id, request_type=RequestType.PUBLISH_COURSE
+        ),
         int(user["sub"]),
     )
 
@@ -66,19 +79,22 @@ def create_request(
 @router.get("/me")
 def get_my_requests(
     service: TeacherRequestService = Depends(get_request_service),
-    db: Session = Depends(get_db), user: dict = Depends(require_roles("teacher"))
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_roles("teacher")),
 ):
     return service.get_teacher_requests(db, int(user["sub"]))
 
 
-@router.get("/admin/all")
+@router.get("/admin/all", response_model=list[CoursePublicationRequestResponse])
 def get_all_requests(
-    db: Session = Depends(get_db), user: dict = Depends(require_roles("admin")),
-    service: TeacherRequestService = Depends(get_request_service)
+    request_type: RequestType | None = None,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_roles("admin")),
+    service: TeacherRequestService = Depends(get_request_service),
 ):
     check_admin(user)
 
-    return service.get_all_requests(db)
+    return service.get_all_requests(db, request_type)
 
 
 @router.get("/admin/status/{request_status}")

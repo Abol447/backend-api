@@ -33,6 +33,7 @@ from app.routers.order_item_router import router as order_item_router
 from app.routers.order_router import router as order_router
 from app.routers.teacher_payment_profile_router import router as teacher_payment_profile_router
 from app.routers.teacher_transaction_router import router as teacher_transaction_router
+from app.routers.notification_router import router as notification_router
 
 print("course_router imported")
 from fastapi.middleware.cors import CORSMiddleware
@@ -62,6 +63,7 @@ app.include_router(student_router)
 app.include_router(teacher_router)
 app.include_router(teacher_payment_profile_router)
 app.include_router(teacher_transaction_router)
+app.include_router(notification_router)
 app.include_router(category_router)
 app.include_router(course_router)
 app.include_router(upload_router)

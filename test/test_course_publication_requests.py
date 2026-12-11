@@ -14,17 +14,22 @@ from app.core.database import Base
 from app.models.TeacherProfile import TeacherProfile
 from app.models.TeacherRequest import RequestStatus, RequestType, TeacherRequest
 from app.models.course import Course, CourseStatus
+from app.models.notification import Notification, NotificationEventType
 from app.models.role import Role
 from app.models.user import User
 from app.repositories.base import CRUDBase
 from app.service.teacher_request_service import TeacherRequestService
+from app.service.notification_service import NotificationService
 
 
 def test_publication_request_requires_approval_and_keeps_review_history():
     engine = create_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(
         engine,
-        tables=[Role.__table__, User.__table__, TeacherProfile.__table__, Course.__table__, TeacherRequest.__table__],
+        tables=[
+            Role.__table__, User.__table__, TeacherProfile.__table__,
+            Course.__table__, TeacherRequest.__table__, Notification.__table__,
+        ],
     )
 
     with Session(engine) as db:
@@ -48,7 +53,10 @@ def test_publication_request_requires_approval_and_keeps_review_history():
         teacher_service.get_teacher.side_effect = lambda session, user_id: session.query(
             TeacherProfile
         ).filter(TeacherProfile.user_id == user_id).first()
-        service = TeacherRequestService(CRUDBase(TeacherRequest), teacher_service)
+        notification_service = NotificationService(CRUDBase(Notification))
+        service = TeacherRequestService(
+            CRUDBase(TeacherRequest), teacher_service, notification_service
+        )
         request_data = TeacherRequestCreate(
             course_id=10, request_type=RequestType.PUBLISH_COURSE
         )
@@ -68,7 +76,21 @@ def test_publication_request_requires_approval_and_keeps_review_history():
             )
         assert error.value.status_code == 404
 
+        service.notif = Mock()
+        service.notif.create_req.side_effect = HTTPException(
+            status_code=500, detail="notification failed"
+        )
+        with pytest.raises(HTTPException) as error:
+            service.create_req(db, request_data, user_id=1)
+        assert error.value.detail == "notification failed"
+        assert db.query(TeacherRequest).count() == 0
+        assert db.query(Notification).count() == 0
+        service.notif = notification_service
+
         first = service.create_req(db, request_data, user_id=1)
+        first_notification = db.query(Notification).filter_by(req_id=first.id).one()
+        assert first_notification.recipient_user_id is None
+        assert first_notification.event_type == NotificationEventType.REQUEST_CREATED
         assert db.get(Course, 10).status == CourseStatus.draft
         assert len(service.get_publish_requests(db, RequestStatus.PENDING)) == 1
         assert CoursePublicationRequestResponse.model_validate(
@@ -88,6 +110,7 @@ def test_publication_request_requires_approval_and_keeps_review_history():
         assert db.get(Course, 10).status == CourseStatus.draft
 
         second = service.create_req(db, request_data, user_id=1)
+        assert db.query(Notification).filter_by(req_id=second.id).count() == 1
         approved = service.approve_course_publication(db, course_id=10, admin_id=3)
         assert approved.id == second.id
         assert approved.reviewed_by == 3

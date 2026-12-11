@@ -52,6 +52,7 @@ class CourseListResponse(BaseModel):
     banner: str | None = None
     teacher_name: str
     rating: float
+    review_count: int
     students: int
     slug: str | None = None
     price: Decimal

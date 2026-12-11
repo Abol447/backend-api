@@ -173,6 +173,7 @@ class CourseRepository(CRUDBase[Course, CourseCreate, CourseUpdate]):
                 StudentProfile.name,
                 StudentProfile.last_name,
                 func.avg(CourseReview.rating).label("rating"),
+                func.count(func.distinct(CourseReview.id)).label("review_count"),
                 func.count(CourseAccess.id).label("students"),
                 Discount.percent.label("discount"),
             )

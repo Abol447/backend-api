@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import Form
 from datetime import datetime
 from decimal import Decimal
+
 from app.models.course import CourseLevel, CourseStatus
 from app.Schema.teacher import TeacherOut, TeacherDetail
 from app.Schema.review import CourseReviewResponse
@@ -57,13 +58,10 @@ class CourseCreate(BaseModel):
 
 
 class CourseUpdate(BaseModel):
-
     title: str | None = None
     description: str | None = None
-
     category_id: int | None = None
     course_level: CourseLevel | None = None
-
     prerequisites: str | None = None
     banner: Optional[str] = None
     trailer_url: Optional[str] = None
@@ -72,6 +70,7 @@ class CourseUpdate(BaseModel):
     is_free: bool | None = None
     expire_time: Optional[datetime] = None
     course_hour: int | None = None
+    status: CourseStatus | None = None
 
     @classmethod
     def as_form(
@@ -122,8 +121,19 @@ class CourseResponse(BaseModel):
     updated_at: datetime
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RatingItem(BaseModel):
+    star: int
+    count: int
+    percent: int
+
+
+class RatingSummary(BaseModel):
+    average: float
+    total: int
+    rates: list[RatingItem]
 
 
 class CourseDetailOut(BaseModel):
@@ -138,18 +148,14 @@ class CourseDetailOut(BaseModel):
     files: list[CourseFileOut] | None
     teacher_detail: TeacherDetail
     section: list[SectionForCourse]
+
     model_config = ConfigDict(from_attributes=True)
-
-
-class RatingSummary(BaseModel):
-    average: float
-    total: int
-    rates: list[RatingItem]
 
 
 class MyCourseResponse(BaseModel):
     course_hour: int = 0
     id: int
+    category_id: Optional[int] = None
     price: Decimal = Decimal("0")
     is_free: bool = False
     banner: Optional[str] = None
@@ -157,13 +163,8 @@ class MyCourseResponse(BaseModel):
     slug: Optional[str] = None
     course_level: str
     teacher: TeacherOut
+
     model_config = ConfigDict(from_attributes=True)
-
-
-class RatingItem(BaseModel):
-    star: int
-    count: int
-    percent: int
 
 
 class CoursePublished(BaseModel):
